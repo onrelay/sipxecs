@@ -96,6 +96,10 @@ public class DnsSettings extends PersistableSettings implements DeployConfigOnEd
         return SettingUtil.getAddresses(DnsManager.DNS_ADDRESS, getSettings(), FORWARDERS);
     }
 
+    public boolean isEmptyZonesEnabled() {
+        return (Boolean) getSettingTypedValue("named-config/empty_zones_enable");
+    }
+
     public String getAcl() {
         return (String) getSettingTypedValue(ACL_IPS);
     }

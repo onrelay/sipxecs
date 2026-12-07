@@ -20,6 +20,10 @@
         <type><ipaddr/></type>
       </setting>
     </group>
+    <setting name="empty_zones_enable">
+      <type><boolean/></type>
+      <value>1</value>
+    </setting>
   </group>
   <group name="acl">
     <setting name="ips">

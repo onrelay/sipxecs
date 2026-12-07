@@ -1,5 +1,6 @@
 domain: x
 acl: 127.0.0.0/8;
+empty_zones_enable: true
 forwarders:
  - 8.8.8.8
  - 8.8.8.2

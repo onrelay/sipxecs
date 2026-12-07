@@ -29,7 +29,7 @@ options {
   allow-query { any; };
   allow-recursion { corpnets; };
 <% end %>
-  filter-aaaa-on-v4 yes;
+  empty-zones-enable <%= empty_zones_enable ? 'yes' : 'no' %>;
 
   forwarders {
 <% if forwarders && forwarders.respond_to?(:each) %>
