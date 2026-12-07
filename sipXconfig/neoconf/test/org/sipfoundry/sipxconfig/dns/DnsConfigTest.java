@@ -84,6 +84,20 @@ public class DnsConfigTest {
     }
 
     @Test
+    public void emptyZonesDoNotBecomeForwarders() {
+        DnsSettings settings = new DnsSettings();
+        settings.setModelFilesContext(TestHelper.getModelFilesContext());
+        assertEquals(Collections.emptyList(), settings.getDnsForwarders());
+        settings.setDnsForwarder("10.0.0.53", 0);
+        for (boolean enabled : new boolean[] {true, false}) {
+            settings.setSettingTypedValue("named-config/empty_zones_enable", enabled);
+            List<Address> forwarders = settings.getDnsForwarders();
+            assertEquals(1, forwarders.size());
+            assertEquals("10.0.0.53", forwarders.get(0).getAddress());
+        }
+    }
+
+    @Test
     public void resolv() throws IOException {
         StringWriter actual = new StringWriter();
         m_config.writeResolv(actual, m_l1, "x", Arrays.asList(m_a1, m_a2));
@@ -220,8 +234,17 @@ public class DnsConfigTest {
 
 
         StringWriter actual = new StringWriter();
-        m_config.writeNamedConfig(actual, d, Arrays.asList(v0, v1, v2), forwarders, Arrays.asList(r0, r1, r2), "127.0.0.0/8;");
+        DnsSettings settings = new DnsSettings();
+        settings.setModelFilesContext(TestHelper.getModelFilesContext());
+        m_config.writeNamedConfig(actual, d, Arrays.asList(v0, v1, v2), forwarders, Arrays.asList(r0, r1, r2),
+                "127.0.0.0/8;", settings.isEmptyZonesEnabled());
         String expected = IOUtils.toString(getClass().getResourceAsStream("named.expected.yml"));
         assertEquals(expected, actual.toString());
+
+        settings.setSettingTypedValue("named-config/empty_zones_enable", false);
+        actual = new StringWriter();
+        m_config.writeNamedConfig(actual, d, Arrays.asList(v0, v1, v2), forwarders, Arrays.asList(r0, r1, r2),
+                "127.0.0.0/8;", settings.isEmptyZonesEnabled());
+        assertEquals(expected.replace("empty_zones_enable: true", "empty_zones_enable: false"), actual.toString());
     }
 }

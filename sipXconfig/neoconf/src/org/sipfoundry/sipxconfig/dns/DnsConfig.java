@@ -126,7 +126,7 @@ public class DnsConfig implements ConfigProvider {
         Writer named = new FileWriter(new File(gdir, "named.yaml"));
         try {
             writeNamedConfig(named, Domain.getDomain(), views, settings.getDnsForwarders(), regions,
-                    settings.getFormattedAcl());
+                    settings.getFormattedAcl(), settings.isEmptyZonesEnabled());
         } finally {
             IOUtils.closeQuietly(named);
         }
@@ -199,12 +199,13 @@ public class DnsConfig implements ConfigProvider {
     }
 
     void writeNamedConfig(Writer w, Domain d, Collection<DnsView> views, Collection<Address> forwarders,
-            Collection<Region> regionList, String acl) throws IOException {
+            Collection<Region> regionList, String acl, boolean emptyZonesEnabled) throws IOException {
         YamlConfiguration c = new YamlConfiguration(w);
         Map<Integer, Region> regions = idToObjectMap(regionList);
         Collection< ? > forwarderIps = CollectionUtils.collect(forwarders, Address.GET_IP);
         c.write(YML_DOMAIN, d.getName());
         c.write("acl", acl);
+        c.write("empty_zones_enable", emptyZonesEnabled);
         c.writeArray("forwarders", forwarderIps);
         c.startArray("views");
         for (DnsView view : views) {
