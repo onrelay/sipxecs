@@ -8,6 +8,7 @@ package org.sipfoundry.sipxbridge;
 
 import java.util.Properties;
 
+import javax.net.ssl.SSLContext;
 import javax.sip.SipException;
 import javax.sip.SipFactory;
 import javax.sip.SipStack;
@@ -120,11 +121,8 @@ public class ProtocolObjects {
             stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_PROTOCOLS", "TLSv1.2,TLSv1.3");
             //stackProperties.setProperty("gov.nist.javax.sip.SSL_RENEGOTIATION_ENABLED ", "FALSE");
             stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_AUTH_TYPE", "Want");  // IPL: Default, or use Enabled, Want, Disabled or DisabledAll
-            stackProperties.setProperty("gov.nist.javax.sip.ENABLED_CIPHER_SUITES", 
-            		//"TLS_RSA_WITH_AES_128_CBC_SHA,SSL_RSA_WITH_3DES_EDE_CBC_SHA,TLS_DH_anon_WITH_AES_128_CBC_SHA,SSL_DH_anon_WITH_3DES_EDE_CBC_SHA");
-            		//"TLS_DHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_DHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384");
-            		"TLS_DHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384");
-            		//"TLS_AES_256_GCM_SHA384");
+            stackProperties.setProperty("gov.nist.javax.sip.ENABLED_CIPHER_SUITES",
+                    String.join(",", SSLContext.getDefault().getDefaultSSLParameters().getCipherSuites()));
             		
 
             // Interval between pings ( to avoid DOS attack ).
