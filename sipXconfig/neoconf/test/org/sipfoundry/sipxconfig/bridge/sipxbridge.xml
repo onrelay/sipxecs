@@ -25,6 +25,7 @@
     <music-on-hold-supported-codecs>PCMU,PCMA,G722,L16</music-on-hold-supported-codecs>
     <route-inbound-calls-to-extension>operator</route-inbound-calls-to-extension>
     <log-directory>/var/log/sipxpbx/</log-directory>
+    <tls-client-authentication-type>Want</tls-client-authentication-type>
   </bridge-configuration>
 
   <itsp-account>

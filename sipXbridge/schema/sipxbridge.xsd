@@ -320,6 +320,15 @@
 					</xs:documentation>
 				</xs:annotation>
 			</xs:element>
+			<xs:element name="tls-client-authentication-type" minOccurs="0" maxOccurs="1" default="Want">
+				<xs:simpleType>
+					<xs:restriction base="xs:string">
+						<xs:enumeration value="Want" />
+						<xs:enumeration value="Enabled" />
+						<xs:enumeration value="Disabled" />
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
 		</xs:sequence>
 	</xs:complexType>
 

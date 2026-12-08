@@ -120,7 +120,8 @@ public class ProtocolObjects {
             //stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_PROTOCOLS", "TLSv1.2, TLSv1.1, TLSv1");
             stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_PROTOCOLS", "TLSv1.2,TLSv1.3");
             //stackProperties.setProperty("gov.nist.javax.sip.SSL_RENEGOTIATION_ENABLED ", "FALSE");
-            stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_AUTH_TYPE", "Want");  // IPL: Default, or use Enabled, Want, Disabled or DisabledAll
+            stackProperties.setProperty("gov.nist.javax.sip.TLS_CLIENT_AUTH_TYPE",
+                    Gateway.getBridgeConfiguration().getTlsClientAuthenticationType());
             stackProperties.setProperty("gov.nist.javax.sip.ENABLED_CIPHER_SUITES",
                     String.join(",", SSLContext.getDefault().getDefaultSSLParameters().getCipherSuites()));
             		

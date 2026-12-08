@@ -241,5 +241,29 @@
         <integer required="yes" />
       </type>
     </setting>
+    <setting name="tls-client-authentication-type" advanced="yes">
+      <label>TLS Client Authentication Type</label>
+      <type>
+        <enum>
+          <option>
+            <label>Want (default)</label>
+            <value>Want</value>
+          </option>
+          <option>
+            <label>Enabled</label>
+            <value>Enabled</value>
+          </option>
+          <option>
+            <label>Disabled</label>
+            <value>Disabled</value>
+          </option>
+        </enum>
+      </type>
+      <value>Want</value>
+      <description>
+        Controls whether sipXbridge requests a client certificate from TLS peers. Want requests an optional certificate,
+        Enabled requires one, and Disabled does not request one.
+      </description>
+    </setting>
   </group>
 </model>
