@@ -15,6 +15,7 @@ BuildRequires: automake
 BuildRequires: nodejs
 BuildRequires: npm
 BuildRequires: rsync
+BuildRequires: sipxcommons >= %version
 
 Source: %name-%version.tar.gz
 Prefix: %_prefix

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model>
+  <type>sipxagent</type>
+  <label>sipXagent</label>
+  <group name="general">
+    <label>General</label>
+    <setting name="enabled">
+      <label>Enable sipXagent</label>
+      <type ref="boolean"/>
+      <value>yes</value>
+    </setting>
+    <setting name="preferred-model">
+      <label>Preferred model</label>
+      <type><string/></type>
+      <value>local</value>
+    </setting>
+    <setting name="log-level">
+      <label>Logging level</label>
+      <type>
+        <enum>
+          <option><value>DEBUG</value></option>
+          <option><value>INFO</value></option>
+          <option><value>NOTICE</value></option>
+          <option><value>WARNING</value></option>
+          <option><value>ERROR</value></option>
+        </enum>
+      </type>
+      <value>INFO</value>
+    </setting>
+    <setting name="max-conversations">
+      <label>Maximum conversations</label>
+      <type><integer min="1" max="100"/></type>
+      <value>10</value>
+    </setting>
+    <setting name="max-tool-calls">
+      <label>Maximum tool calls</label>
+      <type><integer min="1" max="1000"/></type>
+      <value>20</value>
+    </setting>
+    <setting name="check-interval-minutes">
+      <label>Check interval (minutes)</label>
+      <type><integer min="1" max="1440"/></type>
+      <value>5</value>
+    </setting>
+    <setting name="retention-days">
+      <label>Retention (days)</label>
+      <type><integer min="1" max="3650"/></type>
+      <value>30</value>
+    </setting>
+  </group>
+</model>

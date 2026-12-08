@@ -1,21 +1,23 @@
 {
-    "cacheReleaseSeconds" : 1800,
-    "mongo": {
-        "entity": {
-            "useArchive" : false,
-            "archiveDays": 30,
-            "nestedCollections": false,
-            "collectionGroups" : false,
-            "collections": {
-                "users" : {
-                    "rootCollection" : true,
-                    "queryDocumentName": "user",
-                    "encrypted": false,
-                    "entity": true,
-                    "templated": false,
-                    "documents": ["User","SipxUser"]
-                }
-            }
+    "cacheReleaseSeconds": 1800,
+    "collections": {
+        "users": {
+            "rootCollection": true,
+            "queryDocumentName": "sipxUser",
+            "encrypted": false,
+            "documents": ["sipxUser"]
+        },
+        "groups": {
+            "rootCollection": true,
+            "queryDocumentName": "sipxGroup",
+            "encrypted": false,
+            "documents": ["sipxGroup"]
+        },
+        "settings": {
+            "rootCollection": true,
+            "queryDocumentName": "sipxSetting",
+            "encrypted": false,
+            "documents": ["sipxSetting"]
         }
     }
 }

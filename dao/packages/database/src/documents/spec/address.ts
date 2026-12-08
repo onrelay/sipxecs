@@ -11,7 +11,7 @@ export interface Address extends DatabaseSubdocument {
 
     readonly city? : TextProperty,
 
-    readonly zip? : TextProperty,
+    readonly postCode? : TextProperty,
 
     readonly state? : TextProperty,
 

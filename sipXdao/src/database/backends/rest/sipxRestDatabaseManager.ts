@@ -9,7 +9,8 @@ import {
     DatabaseRecord,
     databaseServiceFactory,
     log,
-    XmlDatabaseDocument,
+    RecordObject,
+    XmlObject,
 } from "@dao/database";
 
 export const sipxRestDatabaseName = "sipx";
@@ -18,6 +19,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
     constructor( params: {
         baseUrl: string;
+        credentials?: { username: string; password: string };
     } ) {
         super( {
             clientEncryption: false,
@@ -28,6 +30,16 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         } );
 
         this._baseUrl = params.baseUrl.replace( /\/$/, "" );
+        if( params.credentials != null ) {
+            if( new URL( this._baseUrl ).protocol !== "https:" ) {
+                throw new Error( "Basic authentication requires HTTPS" );
+            }
+            if( params.credentials.username.includes( ":" ) ) {
+                throw new Error( "Basic authentication username cannot contain a colon" );
+            }
+            const bytes = new TextEncoder().encode( `${params.credentials.username}:${params.credentials.password}` );
+            this._authorization = `Basic ${btoa( Array.from( bytes, byte => String.fromCharCode( byte ) ).join( "" ) )}`;
+        }
     }
 
     documentReference( uri: string ): string {
@@ -81,7 +93,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
             const url = `${this._baseUrl}/rest/${restPath}/${documentId}`;
             const response = await fetch( url, {
-                headers: { "Accept": "application/json, application/xml, text/xml" }
+                headers: this.headers( { "Accept": "application/json, application/xml, text/xml" } )
             } );
 
             if( response.status === 404 ) {
@@ -114,7 +126,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
             const restPath = this.restPathFromDatabase( database );
             const url = `${this._baseUrl}/rest/${restPath}`;
             const response = await fetch( url, {
-                headers: { "Accept": "application/json, application/xml, text/xml" }
+                headers: this.headers( { "Accept": "application/json, application/xml, text/xml" } )
             } );
 
             if( !response.ok ) {
@@ -142,7 +154,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
             const response = await fetch( url, {
                 method: "PUT",
-                headers: { "Content-Type": "application/xml" },
+                headers: this.headers( { "Content-Type": "application/xml" } ),
                 body: xml
             } );
 
@@ -171,7 +183,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
             const response = await fetch( url, {
                 method: "PUT",
-                headers: { "Content-Type": "application/xml" },
+                headers: this.headers( { "Content-Type": "application/xml" } ),
                 body: xml
             } );
 
@@ -198,7 +210,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
             }
 
             const url = `${this._baseUrl}/rest/${restPath}/${documentId}`;
-            const response = await fetch( url, { method: "DELETE" } );
+            const response = await fetch( url, { method: "DELETE", headers: this.headers() } );
 
             const deleted = response.ok;
             log.traceOut( "deleteDocumentRecord()", uri, deleted );
@@ -289,7 +301,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
                 throw new Error( "Document does not implement XmlDatabaseDocument for URI: " + uri );
             }
 
-            const xmlDocument = document as unknown as XmlDatabaseDocument;
+            const xmlDocument = document as unknown as XmlObject & RecordObject;
             xmlDocument.fromXml( responseText );
 
             const record = await xmlDocument.toRecord();
@@ -338,7 +350,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
                 throw new Error( "Document does not implement XmlDatabaseDocument for URI: " + uri );
             }
 
-            const xmlDocument = document as unknown as XmlDatabaseDocument;
+            const xmlDocument = document as unknown as XmlObject & RecordObject;
             xmlDocument.fromRecord( record );
 
             const xml = xmlDocument.toXml();
@@ -369,5 +381,10 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         }
     }
 
+    private headers( headers: Record<string, string> = {} ): Record<string, string> {
+        return this._authorization == null ? headers : { ...headers, Authorization: this._authorization };
+    }
+
     private readonly _baseUrl: string;
+    private readonly _authorization?: string;
 }

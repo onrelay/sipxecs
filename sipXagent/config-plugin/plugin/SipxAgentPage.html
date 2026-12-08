@@ -1,0 +1,12 @@
+<div jwcid="@common/Border" restricted="true" borderTitle="ognl:messages.getMessage('title')">
+  <div class="component">
+    <form jwcid="@Form" delegate="ognl:validator" listener="listener:saveSettings">
+      <fieldset jwcid="@setting/SettingsFieldset" settings="ognl:settings.settings"/>
+      <ul class="component-submit">
+        <li>
+          <input jwcid="@Submit" type="submit" value="Save"/>
+        </li>
+      </ul>
+    </form>
+  </div>
+</div>

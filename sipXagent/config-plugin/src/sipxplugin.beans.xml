@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+                           http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+  <bean id="sipxAgentHook" class="org.sipfoundry.sipxconfig.web.plugin.SipxAgentHook">
+    <property name="hookId" value="SipxAgent"/>
+    <property name="featureId" value="sipxagent"/>
+  </bean>
+
+  <bean id="sipxAgentSettings" class="org.sipfoundry.sipxconfig.agent.SipxAgentSettings"
+        parent="settingsBean"/>
+
+  <bean id="sipxAgentManager" class="org.sipfoundry.sipxconfig.agent.SipxAgentManager"/>
+
+  <bean id="sipxAgentConfig" class="org.sipfoundry.sipxconfig.agent.SipxAgentConfig">
+    <property name="settingsDao" ref="sipxAgentSettingsDao"/>
+  </bean>
+
+  <bean id="sipxAgentSettingsDao" parent="beanWithSettingsDao">
+    <constructor-arg>
+      <bean parent="beanWithSettingsDaoImpl">
+        <constructor-arg value="org.sipfoundry.sipxconfig.agent.SipxAgentSettings"/>
+      </bean>
+    </constructor-arg>
+  </bean>
+</beans>

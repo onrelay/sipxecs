@@ -1,4 +1,4 @@
-import { DatabaseAccessType, DatabaseAccessTypes } from "../defs/databaseAccessType";
+import { DatabaseAccessType, DatabaseOperationTypes } from "../defs/databaseOperationType";
 
 export class DatabaseAccess {
 
@@ -20,23 +20,23 @@ export class DatabaseAccess {
         const databaseAccessTypes : DatabaseAccessType[] = [];
 
         if( this.allowList ) {
-            databaseAccessTypes.push( DatabaseAccessTypes.List );
+            databaseAccessTypes.push( DatabaseOperationTypes.List );
         }
 
         if( this.allowCreate ) {
-            databaseAccessTypes.push( DatabaseAccessTypes.Create );
+            databaseAccessTypes.push( DatabaseOperationTypes.Create );
         }
 
         if( this.allowRead ) {
-            databaseAccessTypes.push( DatabaseAccessTypes.Read ); 
+            databaseAccessTypes.push( DatabaseOperationTypes.Read ); 
         }
 
         if( this.allowUpdate ) {
-            databaseAccessTypes.push( DatabaseAccessTypes.Update );
+            databaseAccessTypes.push( DatabaseOperationTypes.Update );
         }
 
         if( this.allowDelete ) {
-            databaseAccessTypes.push( DatabaseAccessTypes.Delete );
+            databaseAccessTypes.push( DatabaseOperationTypes.Delete );
         }
         
         return databaseAccessTypes;
@@ -87,14 +87,14 @@ export class DatabaseAccess {
         return new DatabaseAccess( true, false, true, true, false );
     }
 
-    static fromDatabaseAccessTypes( databaseAccessTypes? : DatabaseAccessType[] ) : DatabaseAccess {
+    static fromDatabaseOperationTypes( databaseAccessTypes? : DatabaseAccessType[] ) : DatabaseAccess {
         return databaseAccessTypes == null ? DatabaseAccess.allowNone() :
          new DatabaseAccess( 
-            databaseAccessTypes.includes( DatabaseAccessTypes.List ), 
-            databaseAccessTypes.includes( DatabaseAccessTypes.Create ), 
-            databaseAccessTypes.includes( DatabaseAccessTypes.Read ), 
-            databaseAccessTypes.includes( DatabaseAccessTypes.Update ), 
-            databaseAccessTypes.includes( DatabaseAccessTypes.Delete )            
+            databaseAccessTypes.includes( DatabaseOperationTypes.List ), 
+            databaseAccessTypes.includes( DatabaseOperationTypes.Create ), 
+            databaseAccessTypes.includes( DatabaseOperationTypes.Read ), 
+            databaseAccessTypes.includes( DatabaseOperationTypes.Update ), 
+            databaseAccessTypes.includes( DatabaseOperationTypes.Delete )            
         );
     }
 

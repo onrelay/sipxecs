@@ -1,8 +1,9 @@
-import { TextProperty, TextsProperty, User, XmlDatabaseDocument } from "@dao/database";
+import { ReferencesProperty, TextProperty, TextsProperty, User, XmlObject } from "@dao/database";
+import { SipxGroup } from "./sipxGroup";
 
 export const SipxUserDocumentName = "sipxUser";
 
-export interface SipxUser extends User, XmlDatabaseDocument {
+export interface SipxUser extends User, XmlObject {
 
     readonly userName : TextProperty;
 
@@ -10,7 +11,7 @@ export interface SipxUser extends User, XmlDatabaseDocument {
 
     readonly sipPassword : TextProperty;
 
-    readonly groups : TextsProperty;
+    readonly groups : ReferencesProperty<SipxGroup>;
 
     readonly aliases : TextsProperty;
 }

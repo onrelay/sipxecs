@@ -8,11 +8,9 @@ import { AbstractDatabaseManager,
     Comparators, 
     Database, 
     DatabaseDocument, 
-    DatabasePlatforms, 
     DatabaseDocumentNameKey, 
     DatabaseFilter, 
     DatabaseRecord,
-    databaseServiceFactory, 
     DatabaseTypes, 
     IdSuffix, 
     log, 
@@ -23,7 +21,7 @@ import { AbstractDatabaseManager,
     PropertyTypes, 
     TemplatePathKey} from "@dao/database";
 import { MongoConverter } from "./mongoConverter";
-import { Monitor, Observation, Observations } from '@dao/common';
+import { Observation, Observations } from '@dao/common';
 
 export class MongoDatabaseManager extends AbstractDatabaseManager {
 

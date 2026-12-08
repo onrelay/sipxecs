@@ -1,9 +1,10 @@
 // Core Definitions
 export { ChangeType, ChangeTypes, ChangeTypeName } from "./core/defs/changeType";
 export { Comparator, Comparators, ComparatorName } from "./core/defs/comparator";
-export { DatabaseAccessType, DatabaseAccessTypes } from "./core/defs/databaseAccessType";
+export { DatabaseAccessType, DatabaseAccessTypes, DatabaseOperationType, DatabaseOperationTypes } from "./core/defs/databaseOperationType";
 export { DatabaseType, DatabaseTypes, DatabaseTypeName } from "./core/defs/databaseType";
 export { DatabasePlatform, DatabasePlatforms, DatabasePlatformName } from "./core/defs/databasePlatform";
+export { EncodingType, EncodingTypes, EncodingTypeName } from "./core/defs/encodingType";
 export { HttpOperation, HttpOperations, HttpOperationName } from "./core/defs/httpOperation";
 export { PropertyType, PropertyTypes, PropertyTypeName } from "./core/defs/propertyType";
 export { SortOrientation, SortOrientations } from "./core/defs/sortOrientation";
@@ -33,7 +34,9 @@ export { DatabaseProperty } from "./core/spec/databaseProperty";
 export { DatabaseService, DatabasesConfigurationName, DatabaseServiceName, TemplatePathKey, IdSuffix, OwnerIds, TemplatesCollection } from "./core/spec/databaseService";
 export { DatabaseSubdocument } from "./core/spec/databaseSubdocument";
 export { DocumentsDatabase } from "./core/spec/documentsDatabase";
-export { XmlDatabaseDocument } from "./core/spec/xmlDatabaseDocument";
+export { RecordObject } from "./core/spec/recordObject";
+export { XmlObject, XmlObject as XmlDatabaseDocument } from "./core/spec/xmlObject";
+export { JsonObject, JsonObject as JsonDatabaseDocument } from "./core/spec/jsonObject";
 export { OptionsSource } from "./core/spec/optionsSource";
 export { PropertyDescriptor } from "./core/spec/propertyDescriptor";
 export { TemplatedDocument } from "./core/spec/templatedDocument";
@@ -72,7 +75,9 @@ export { TemplatedPropertiesImpl } from "./core/impl/templatedPropertiesImpl";
 export { Address } from "./documents/spec/address";
 export { Change, ChangeTypePropertyKey } from "./documents/spec/change";
 export { Entity, EntityDocumentName } from "./documents/spec/entity";
+export { Group, GroupDocumentName } from "./documents/spec/group";
 export { Key, KeyDocumentName } from "./documents/spec/key";
+export { Setting, SettingDocumentName } from "./documents/spec/setting";
 export { Template } from "./documents/spec/template";
 export { User, UserDocumentName } from "./documents/spec/user";
 

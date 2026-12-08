@@ -1,0 +1,84 @@
+{
+    "collections": {
+        "users": {
+            "document": "SipxUser",
+            "format": "xml",
+            "operations": {
+                "list": {
+                    "method": "GET",
+                    "url": "/rest/user"
+                },
+                "read": {
+                    "method": "GET",
+                    "url": "/rest/user/{id}"
+                },
+                "create": {
+                    "method": "PUT",
+                    "url": "/rest/user"
+                },
+                "update": {
+                    "method": "PUT",
+                    "url": "/rest/user/{id}"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "url": "/rest/user/{id}"
+                }
+            }
+        },
+        "groups": {
+            "document": "SipxGroup",
+            "format": "xml",
+            "operations": {
+                "list": {
+                    "method": "GET",
+                    "url": "/rest/group"
+                },
+                "read": {
+                    "method": "GET",
+                    "url": "/rest/group/{id}"
+                },
+                "create": {
+                    "method": "PUT",
+                    "url": "/rest/group"
+                },
+                "update": {
+                    "method": "PUT",
+                    "url": "/rest/group/{id}"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "url": "/rest/group/{id}"
+                }
+            }
+        },
+        "settings": {
+            "document": "SipxSetting",
+            "format": "text",
+            "propertyKey": "value",
+            "propertyType": "text",
+            "operations": {
+                "list": {
+                    "method": "GET",
+                    "url": "/api/settings"
+                },
+                "read": {
+                    "method": "GET",
+                    "url": "/api/settings/{key}"
+                },
+                "create": {
+                    "method": "PUT",
+                    "url": "/api/settings"
+                },
+                "update": {
+                    "method": "PUT",
+                    "url": "/api/settings/{key}"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "url": "/api/settings/{key}"
+                }
+            }
+        }
+    }
+}

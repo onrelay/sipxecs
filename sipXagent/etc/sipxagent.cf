@@ -1,0 +1,29 @@
+bundle agent sipxagent_setup {
+  methods:
+    !src.sipxagent::
+      "any" usebundle => rh_systemctl_status("enable sipxagent");
+    !src.!sipxagent::
+      "any" usebundle => rh_systemctl_status("disable sipxagent");
+}
+
+bundle agent sipxagent_running {
+  methods:
+    any::
+      "any" usebundle => find_sipxservice_by_command("/usr/bin/node build/index.js","sipxagent_running");
+
+  commands:
+    (!sipxagent|stop_sipxecs).sipxagent_running::
+      "$(sipx.systemctl)"
+        comment => "stop sipxagent",
+        args => "stop sipxagent";
+
+    sipxagent.!sipxagent_running.!stop_sipxecs::
+      "$(sipx.systemctl)"
+        comment => "start sipxagent",
+        args => "start sipxagent";
+
+    sipxagent.sipxagent_running.(restart_sipxecs|restart_sipxagent)::
+      "$(sipx.systemctl)"
+        comment => "restart sipxagent",
+        args => "restart sipxagent";
+}

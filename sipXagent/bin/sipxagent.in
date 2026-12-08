@@ -1,0 +1,108 @@
+#!/bin/bash
+
+# sipxagent - Startup script for sipXagent
+
+# chkconfig: 35 98 15
+# description: sipXagent runs sipXecs health checks and AI agent interactions
+# processname: sipxagent
+
+. @SIPX_LIBEXECDIR@/sipx-utils.sh || { echo_failure; exit $ENOENT; }
+
+prog=sipxagent
+pidfile="@SIPX_RUNDIR@/$prog/$prog.pid"
+agentdir="@SIPX_VARDIR@/$prog"
+node="/usr/bin/node"
+regex="${node}.*${agentdir}/build/index.js"
+
+[ -e @SIPX_CONFDIR@/sysconfig/$prog ] && . @SIPX_CONFDIR@/sysconfig/$prog
+
+configtest() {
+  Status=0
+
+  if [ ! -x "${node}" ]; then
+    echo "Node.js runtime not found: ${node}" >&2
+    Status=$ENOTFOUND
+  fi
+
+  if [ ! -f "${agentdir}/build/index.js" ]; then
+    echo "sipXagent runtime not found: ${agentdir}/build/index.js" >&2
+    Status=$ENOTFOUND
+  fi
+
+  return $Status
+}
+
+start() {
+  configtest || exit $Status
+
+  checkRunningProcessIsListening "${pidfile}" "${regex}" > /dev/null 2>&1
+  Status=$?
+  [ $Status -eq 0 ] && { echo_running; exit $ERUNNING; }
+
+  Command="cd ${agentdir} && exec ${node} build/index.js"
+
+  if [ -n "${NoFork}" ]; then
+    runuser -s /bin/bash @SIPXPBXUSER@ -c "${Command}"
+  else
+    echo -n $"Starting $prog: "
+    runuser -s /bin/bash @SIPXPBXUSER@ -c "${Command} > /dev/null 2>&1 & echo \$!" > ${pidfile}
+    Status=$?
+
+    if [ $# -gt 0 ]; then
+      checkRunningProcessTimeout "${pidfile}" "${regex}" > /dev/null 2>&1
+      Status=$?
+      [ $Status -eq 0 ] || { echo_failure; exit $ESRCH; }
+      [ $Status -eq 0 ] && { echo_success; }
+    else
+      [ $Status -eq 0 ] || { echo_failure; }
+      [ $Status -eq 0 ] && { echo_success; }
+    fi
+  fi
+}
+
+stop() {
+  echo -n $"Stopping $prog: "
+  killAnyProcessOrphans "${pidfile}" "${regex}" > /dev/null 2>&1
+  Status=$?
+  [ $Status -eq 0 ] || { echo_failure; }
+  [ $Status -eq 0 ] && { echo_success; }
+}
+
+restart() {
+  stop
+  start $withCheck
+}
+
+case "$1" in
+  nofork)
+    NoFork=1
+    start
+    ;;
+  start)
+    start $withCheck
+    ;;
+  stop)
+    stop
+    ;;
+  restart|reload|force-reload)
+    restart
+    ;;
+  condrestart)
+    checkRunningProcessIsListening "${pidfile}" "${regex}" > /dev/null 2>&1
+    Status=$?
+    [ $Status -eq 0 ] && restart || :
+    ;;
+  status)
+    checkRunningProcessIsListening "${pidfile}" "${regex}"
+    Status=$?
+    ;;
+  configtest)
+    configtest
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|status|restart|reload|force-reload|condrestart|nofork|configtest}"
+    Status=$EINCORRECTUSAGE
+    ;;
+esac
+
+exit $Status

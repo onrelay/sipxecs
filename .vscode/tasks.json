@@ -2,12 +2,12 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run sipXclient dev server",
+      "label": "Run sipXapp dev server",
       "type": "shell",
       "command": "./node_modules/.bin/vite",
       "args": ["--host", "127.0.0.1"],
       "options": {
-        "cwd": "${workspaceFolder}/sipXclient"
+        "cwd": "${workspaceFolder}/sipXapp/packages/webapp"
       },
       "isBackground": true,
       "problemMatcher": []

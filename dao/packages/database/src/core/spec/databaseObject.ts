@@ -1,4 +1,3 @@
-import { DatabaseRecord } from "../types/databaseRecord";
 import { Observable } from "@dao/common";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
 import { TextProperty } from "../../properties/spec/textProperty";
@@ -12,9 +11,10 @@ import { ReferenceHandle } from "../impl/referenceHandle";
 import { DatabaseAccess } from "../impl/databaseAccess";
 import { DatabaseManager } from "./databaseManager";
 import { DatabaseFactory } from "./databaseFactory";
+import { RecordObject } from "./recordObject";
 
 
-export interface DatabaseObject extends Observable {
+export interface DatabaseObject extends Observable, RecordObject {
     
     property( key : string ) : DatabaseProperty<any> | undefined;
 
@@ -100,14 +100,6 @@ export interface DatabaseObject extends Observable {
     databaseAccess() : DatabaseAccess,
 
     setDatabaseAccess( databaseAccess : DatabaseAccess | undefined ) : void;
-
-    fromRecord( data : DatabaseRecord ) : void,
-
-    toRecord( force? : boolean ) : Promise<DatabaseRecord>, 
-
-    toJson() : Promise<string>,
-
-    fromJson( json : string ) : void,
 
     onCreate(): Promise<void>;
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run sipXagent checks periodically
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Unit=sipxagent.service
+
+[Install]
+WantedBy=timers.target

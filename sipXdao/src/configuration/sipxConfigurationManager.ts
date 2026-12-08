@@ -1,15 +1,11 @@
-import { ApplicationConfigurationName } from "@dao/common";
 import { Environment, LoggingConfigurationName, Platform, Target, Targets } from "@dao/common";
 import { AbstractConfigurationManager } from "@dao/configuration";
 import { log, DatabasesConfigurationName } from "@dao/database";
 import { SecurityConfigurationName } from "@dao/security";
 
-import applicationConfiguration from "../data/config/application.json";
 import databasesConfiguration from "../data/config/databases/databases.json";
 import securityConfiguration from "../data/config/security.json";
-
-import restSipxConfiguration from "../data/config/databases/rest.sipx.json";
-import mongoEntityConfiguration from "../data/config/databases/mongo.entity.json";
+import restConfiguration from "../data/config/databases/rest/rest.json";
 
 export class SipxConfigurationManager extends AbstractConfigurationManager {
 
@@ -18,13 +14,17 @@ export class SipxConfigurationManager extends AbstractConfigurationManager {
         super( target ); 
 
         try {
-            super.load( ApplicationConfigurationName, applicationConfiguration );
             super.load( SecurityConfigurationName, securityConfiguration );
 
             super.load( DatabasesConfigurationName, databasesConfiguration );
-            super.load( "rest.sipx", restSipxConfiguration );
-            super.load( "mongo.entity", mongoEntityConfiguration );
-
+            const collections = Object.fromEntries(
+                Object.entries( databasesConfiguration.collections ).map( ([name, collection]) => [
+                    name, { ...collection, documentNames: collection.documents }
+                ] )
+            );
+            super.load( "collections", collections );
+            super.load( "rest.sipx", { collections } );
+            super.load( "rest", restConfiguration );
 
         } catch( error ) {
 

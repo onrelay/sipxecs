@@ -1,7 +1,7 @@
 {
   "name": "@sipxdao",
   "private": true,
-  "version": "1.0.0",
+  "version": "27.01.0",
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "exports": {
@@ -20,12 +20,16 @@
   "dependencies": {
     "@dao/application": "link:../dao/packages/application",
     "@dao/authentication": "link:../dao/packages/authentication",
+    "@dao/authorization": "link:../dao/packages/authorization",
+    "@dao/client": "link:../dao/packages/client",
     "@dao/common": "link:../dao/packages/common",
     "@dao/configuration": "link:../dao/packages/configuration",
     "@dao/database": "link:../dao/packages/database",
-    "@dao/security": "link:../dao/packages/security"
+    "@dao/security": "link:../dao/packages/security",
+    "@dao/server": "link:../dao/packages/server"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
     "typescript": "^5.9.2"
   }
 }

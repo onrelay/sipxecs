@@ -1,0 +1,52 @@
+Name: @PACKAGE@
+Version: @VERSION@
+Release: @PACKAGE_REVISION@
+
+Summary: sipXagent AI operations agent for sipXecs
+License: AGPLv3
+Group: Applications/Communications
+Vendor: SIPfoundry
+Url: http://www.sipfoundry.org
+BuildArch: noarch
+
+%define debug_package %{nil}
+
+BuildRequires: automake
+BuildRequires: java-17-openjdk-devel
+BuildRequires: nodejs
+BuildRequires: npm
+BuildRequires: rsync
+Requires: sipxconfig >= %version
+Requires: sipxdao >= %version
+Requires: nodejs
+
+Source: %name-%version.tar.gz
+Prefix: %_prefix
+BuildRoot: %{_tmppath}/%name-%version-root
+
+%description
+sipXagent runtime, SDK, MCP interface, agent console, and sipXconfig plugin.
+
+%prep
+%setup -q
+
+%build
+%configure --enable-rpmbuild @SIPX_RPM_CONFIGURE_OPTIONS@
+make
+
+%install
+rm -rf $RPM_BUILD_ROOT
+make DESTDIR=$RPM_BUILD_ROOT install
+
+%clean
+rm -rf $RPM_BUILD_ROOT
+
+%files
+%defattr(644,root,root,755)
+%dir %attr(775,sipx,sipx) %{_localstatedir}/sipxdata/sipxagent
+%{_localstatedir}/sipxdata/sipxagent
+%{_datadir}/sipxecs/sipxagent/sipxagent.xml
+%{_datadir}/sipxecs/cfinputs/plugin.d/sipxagent.cf
+%{_datadir}/java/sipXecs/sipXconfig/plugins/sipxagent-config.jar
+%attr(644,root,root) /usr/lib/systemd/system/sipxagent.service
+%attr(644,root,root) /usr/lib/systemd/system/sipxagent.timer

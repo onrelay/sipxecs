@@ -1,12 +1,10 @@
-import { Language } from "@dao/common";
+import { Language, Languages } from "@dao/common";
 import { ConfigurationTranslator } from "@dao/configuration";
-
-import applicationConfiguration from "../data/config/application.json";
 
 export class SipxTranslator extends ConfigurationTranslator {
 
-    constructor() {
-        super( applicationConfiguration.defaultLanguage as Language );
+    constructor( defaultLanguage: Language = Languages.English ) {
+        super( defaultLanguage );
 
         try {
 

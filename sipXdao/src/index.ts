@@ -2,6 +2,14 @@ export { AbstractSipxApplication, SipxApplicationName } from "./application/abst
 export { AbstractSipxAuthenticationService } from "./authentication/abstractSipxAuthenticationService";
 export { SipxConfigurationManager } from "./configuration/sipxConfigurationManager";
 export { SipxUser, SipxUserDocumentName } from "./database/spec/sipxUser";
+export { SipxGroup, SipxGroupDocumentName } from "./database/spec/sipxGroup";
 export { AbstractSipxUser } from "./database/base/abstractSipxUser";
+export { AbstractSipxGroup } from "./database/base/abstractSipxGroup";
+export { SipxSetting, SipxSettingDocumentName } from "./database/spec/sipxSetting";
+export { SipxSettingImpl } from "./database/impl/sipxSettingImpl";
 export { SipxRestDatabaseManager, sipxRestDatabaseName } from "./database/backends/rest/sipxRestDatabaseManager";
 export { SipxTranslator } from "./application/sipxTranslator";
+export { SipxClientApplication } from "./client/application/sipxClientApplication";
+export { SipxServerApplication } from "./server/application/sipxServerApplication";
+export { SipxServerAuthenticationService } from "./server/authentication/sipxServerAuthenticationService";
+export { SipxServerConfigurationManager } from "./server/configuration/sipxServerConfigurationManager";

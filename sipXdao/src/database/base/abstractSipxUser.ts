@@ -1,4 +1,6 @@
-import { AbstractUser, CollectionDatabase, log, TextProperty, TextPropertyImpl, TextsProperty, TextsPropertyImpl, User } from "@dao/database";
+import { AbstractSipxGroup } from "./abstractSipxGroup";
+import { AbstractUser, CollectionDatabase, Database, log, ReferenceHandle, ReferencesProperty, ReferencesPropertyImpl, TextProperty, TextPropertyImpl, TextsProperty, TextsPropertyImpl, User } from "@dao/database";
+import { SipxGroup, SipxGroupDocumentName } from "../spec/sipxGroup";
 import { SipxUser } from "../spec/sipxUser";
 
 export  class AbstractSipxUser extends AbstractUser implements SipxUser {  
@@ -20,7 +22,17 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
 
             this.aliases = new TextsPropertyImpl( this );
 
-            this.groups = new TextsPropertyImpl( this );
+            this.groups = new ReferencesPropertyImpl<SipxGroup>(
+                this,
+                () => {
+                    const groupCollection = this.databaseFactory()
+                        .collectionDatabaseFromDocumentName( SipxGroupDocumentName ) as CollectionDatabase<SipxGroup> | undefined;
+
+                    return groupCollection != null
+                        ? [ groupCollection as Database<SipxGroup> ]
+                        : [];
+                }
+            );
 
 
             //log.traceInOut( "constructor()", KeysCollection ); 
@@ -94,8 +106,32 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
         const emailAddress = this.extractXmlTag( xml, "emailAddress" ) ?? "";
         const pin = this.extractXmlTag( xml, "pin" ) ?? "";
         const sipPassword = this.extractXmlTag( xml, "sipPassword" ) ?? "";
-        const groups = this.extractXmlTags( xml, "group", "name" );
+        const groupBlocks = this.extractXmlBlocks( xml, "group" );
         const aliases = this.extractXmlTags( xml, "alias", "alias" );
+
+        const groupHandles = new Map<string, ReferenceHandle<SipxGroup>>();
+        const groupCollection = this.databaseFactory()
+            .collectionDatabaseFromDocumentName( SipxGroupDocumentName ) as CollectionDatabase<SipxGroup> | undefined;
+
+        for( const groupBlock of groupBlocks ) {
+            if( groupCollection == null ) {
+                continue;
+            }
+
+            const group = new AbstractSipxGroup(
+                groupCollection,
+                this.databaseFactory().uriFromCollectionName(
+                    groupCollection.collectionName()!,
+                    this.extractXmlTag( groupBlock, "id" ) ?? this.extractXmlTag( groupBlock, "name" )!,
+                    groupCollection.databaseManager
+                )
+            );
+
+            group.fromXml( groupBlock );
+
+            const handle = group.referenceHandle() as ReferenceHandle<SipxGroup>;
+            groupHandles.set( handle.uri, handle );
+        }
 
         if( userName.length > 0 ) {
             this.id.setValue( userName );
@@ -108,7 +144,7 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
         this.email.setValue( emailAddress );
         this.pin.setValue( pin );
         this.sipPassword.setValue( sipPassword );
-        this.groups.setValue( groups );
+        this.groups.setDocuments( groupHandles );
         this.aliases.setValue( aliases );
     }
 
@@ -120,9 +156,18 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
         const pin = this.pin.value() ?? "";
         const sipPassword = this.sipPassword.value() ?? "";
 
-        const groupsArray = this.groups.values() ?? [];
-        const groupsXml = groupsArray.length > 0
-            ? `<groups>${groupsArray.map( g => `<group><name>${g}</name></group>` ).join( "" )}</groups>`
+        const groupHandles = this.groups.referenceHandles();
+        const groupsXml = groupHandles.size > 0
+            ? `<groups>${Array.from( groupHandles.values(), handle => {
+                const group = handle.databaseDocument as SipxGroup | undefined;
+                const id = group?.id.value()
+                    ?? this.databaseFactory().documentId( handle.uri )
+                    ?? "";
+                const name = group?.name.value()
+                    ?? handle.referenceHandleTitle
+                    ?? "";
+                return `<group><id>${id}</id><name>${name}</name></group>`;
+            }).join( "" )}</groups>`
             : "";
 
         const aliasesArray = this.aliases.values() ?? [];
@@ -148,6 +193,12 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
         return match ? match[1].trim() : undefined;
     }
 
+    private extractXmlBlocks( xml: string, tag: string ): string[] {
+
+        const regex = new RegExp( `<${tag}>[\\s\\S]*?</${tag}>`, "g" );
+        return xml.match( regex ) ?? [];
+    }
+
     private extractXmlTags( xml: string, containerTag: string, valueTag: string ): string[] {
         const regex = new RegExp( `<${containerTag}>[\\s\\S]*?</${containerTag}>`, "g" );
         const matches = xml.match( regex ) ?? [];
@@ -169,7 +220,7 @@ export  class AbstractSipxUser extends AbstractUser implements SipxUser {
 
     readonly sipPassword : TextProperty;
 
-    readonly groups : TextsProperty;
+    readonly groups : ReferencesProperty<SipxGroup>;
 
     readonly aliases : TextsProperty;
      

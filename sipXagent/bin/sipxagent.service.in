@@ -1,0 +1,15 @@
+[Unit]
+Description=sipXagent AI operations runtime
+Documentation=https://github.com/onrelay/sipxecs
+After=network-online.target syslog.target sipxconfig.service
+
+[Service]
+Type=forking
+ExecStart=@SIPX_SERVICEDIR@/sipxagent start
+RemainAfterExit=true
+ExecStop=@SIPX_SERVICEDIR@/sipxagent stop
+StandardOutput=journal
+PIDFile=@SIPX_RUNDIR@/sipxagent/sipxagent.pid
+
+[Install]
+WantedBy=multi-user.target

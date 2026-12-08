@@ -1,0 +1,12 @@
+{
+  "extends": "../dao/tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "build"
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.json"
+  ],
+  "exclude": ["src/webapp"]
+}

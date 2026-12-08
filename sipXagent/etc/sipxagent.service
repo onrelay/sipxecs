@@ -1,0 +1,14 @@
+[Unit]
+Description=sipXagent AI operations runtime
+After=network.target sipxconfig.service
+
+[Service]
+Type=simple
+User=sipx
+Group=sipx
+WorkingDirectory=/var/lib/sipxdata/sipxagent
+ExecStart=/usr/bin/node build/index.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

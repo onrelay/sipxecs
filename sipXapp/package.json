@@ -1,0 +1,13 @@
+{
+  "name": "sipxapp",
+  "version": "27.01.0",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "dev": "pnpm --dir packages/configuration build && pnpm --dir packages/webapp dev",
+    "dev:emulator": "pnpm --dir packages/configuration build && pnpm --dir packages/webapp dev:emulator",
+    "service:emulator": "pnpm --dir packages/configuration build && pnpm --dir packages/service start:emulator",
+    "build": "pnpm --dir packages/configuration build && pnpm --dir packages/service build && pnpm --dir packages/webapp build",
+    "build:make": "pnpm --dir packages/configuration build && pnpm --dir packages/service build && pnpm --dir packages/webapp build:make"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@sipxecs/sipxagent",
+  "private": true,
+  "version": "27.01.0",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && pnpm --dir src/webapp build",
+    "build:make": "pnpm exec tsc -p tsconfig.json --outDir ../build/sipXagent && pnpm --dir src/webapp build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@dao/application": "link:../dao/packages/application",
+    "@dao/common": "link:../dao/packages/common",
+    "@dao/configuration": "link:../dao/packages/configuration",
+    "@dao/database": "link:../dao/packages/database",
+    "@sipxdao": "link:../sipXdao"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.2",
+    "@types/node": "^22.10.0"
+  }
+}
