@@ -136,6 +136,7 @@ public class BridgeSbcTest {
         m_sipTrunk.setSettingValue("itsp-account/default-asserted-identity", "false");
         m_sipTrunk.setSettingValue("itsp-account/asserted-identity", "juser@itsp.example.com");
         m_sipTrunk.setSettingValue("itsp-account/is-user-phone", "false");
+        m_sbc.setSettingValue("bridge-configuration/tls-client-authentication-type", "Disabled");
 
         Profile[] profileTypes = m_sbc.getProfileTypes();
         assertEquals(1, profileTypes.length);

@@ -46,6 +46,7 @@ public class BridgeConfiguration {
     private String symmitronHost;
     private int symmitronXmlRpcPort = 9090;
     private String sipxProxyTransport = "udp";
+    private String tlsClientAuthenticationType = "Want";
     private String sipxbridgeUserName = null;
     private String sipxbridgePassword = null;
     private int musicOnHoldDelayMiliseconds = 500;
@@ -166,6 +167,20 @@ public class BridgeConfiguration {
      */
     public String getSipxProxyTransport() {
         return this.sipxProxyTransport;
+    }
+
+    public void setTlsClientAuthenticationType(String tlsClientAuthenticationType) {
+        if (!"Want".equals(tlsClientAuthenticationType)
+                && !"Enabled".equals(tlsClientAuthenticationType)
+                && !"Disabled".equals(tlsClientAuthenticationType)) {
+            throw new IllegalArgumentException("Invalid TLS client authentication type: "
+                    + tlsClientAuthenticationType);
+        }
+        this.tlsClientAuthenticationType = tlsClientAuthenticationType;
+    }
+
+    public String getTlsClientAuthenticationType() {
+        return tlsClientAuthenticationType;
     }
 
     /**
