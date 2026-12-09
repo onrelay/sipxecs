@@ -1,5 +1,5 @@
 AC_PREREQ(2.57)
-AC_INIT(sipXaudiocodes, 25.01, sipxcom-dev@googlegroups.com)
+AC_INIT(sipXaudiocodes, 27.01, sipxcom-dev@googlegroups.com)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_SRCDIR([src/org/sipfoundry/sipxconfig/phone/audiocodesphone/AudioCodesPhone.java])
 m4_include([config/sipXlib2.m4])

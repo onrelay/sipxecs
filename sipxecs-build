@@ -8,7 +8,11 @@ DEFAULT_ARCHITECTURE=x86_64
 
 DEFAULT_SUBPROJECT=sipx
 
-DEFAULT_VERSION=25.01
+DEFAULT_VERSION=27.01
+
+# Version of the published sipxcom dependency repo (sipxcom.repo). No 27.01 repo is
+# published yet, so 27.01 builds use the 25.01 dependency repo by default.
+DEFAULT_DEPS_VERSION=25.01
 
 SIPXCOM_USER_GROUP=sipxcom-dev@googlegroups.com
 
@@ -83,6 +87,10 @@ function checkInput()
             VERSION="${i#*=}"
             shift
             ;;
+            -d=*|--deps-version=*)
+            DEPS_VERSION="${i#*=}"
+            shift
+            ;;
             -r|--rpm)
             RPM="rpm"
             shift
@@ -112,7 +120,8 @@ function checkInput()
                 -p|--platform: platform of sipxcom RPM to build, e.g. ${DEFAULT_PLATFORM} (default), rocky-9
                 -a|--architecture: architecture of sipxcom RPM to build, e.g. ${DEFAULT_ARCHITECTURE} (default)
                 -s|--subproject: subproject to build or sipx for building all RPMs, e.g. ${DEFAULT_SUBPROJECT} (default) sipXconfig
-                -v|--version: version to build, e.g ${DEFAULT_VERSION} (default), 24.07
+                -v|--version: version to build, e.g ${DEFAULT_VERSION} (default), 25.01, 24.01
+                -d|--deps-version: version of the sipxcom dependency repo, e.g. ${DEFAULT_DEPS_VERSION} (default)
                 -r|--rpm: include if building rpms
                 -i|--install: include if installing rpms locally
                 -o|--install-options: options for the install command to yum/dnf
@@ -212,6 +221,9 @@ function checkInput()
         "25.01")
             ;;
 
+        "27.01")
+            ;;
+
         *)
             echo "Error: Unknown version ${VERSION}"
             exit 1
@@ -219,12 +231,25 @@ function checkInput()
         esac
     fi
 
+    if [ -z "${DEPS_VERSION}" ]
+    then
+        DEPS_VERSION=${DEFAULT_DEPS_VERSION}
+    fi
+
+    # The mock chroot pulls dependencies from the sipxcom repo named after the package
+    # version (mak/rpm.m4). When the deps repo version differs, point configure at it.
+    if [ "${DEPS_VERSION}" != "${VERSION}" ]
+    then
+        DASH_DISTRO=$(echo "${PLATFORM}-${ARCHITECTURE}" | sed 's/_/-/')
+        DEPS_REPO_NAME=sipxcom-$(echo "${DEPS_VERSION}" | sed 's/\./-/')-${DASH_DISTRO}
+    fi
+
     if [ -z "${INSTALL_OPTIONS}" ]
     then
         INSTALL_OPTIONS=${DEFAULT_INSTALL_OPTIONS}
     fi
 
-    echo "Done checkInput(): PLATFORM=${PLATFORM}, ARCHITECTURE=${ARCHITECTURE}, SUBPROJECT=${SUBPROJECT}, VERSION=${VERSION}, INSTALL=${INSTALL}, INSTALL_OPTIONS=${INSTALL_OPTIONS}"
+    echo "Done checkInput(): PLATFORM=${PLATFORM}, ARCHITECTURE=${ARCHITECTURE}, SUBPROJECT=${SUBPROJECT}, VERSION=${VERSION}, DEPS_VERSION=${DEPS_VERSION}, INSTALL=${INSTALL}, INSTALL_OPTIONS=${INSTALL_OPTIONS}"
 }
 
 function checkSELinux()
@@ -253,7 +278,13 @@ function init()
 
     sudo mkdir -p ${BUILD_DIR}
 
-    sudo chown -R ${SIPX_USER}.${SIPX_USER} ${SOURCE_DIR}
+    if [ -f /.dockerenv ] || [ "${container}" = "docker" ]; then
+        # Source tree is a bind mount from the host: changing its ownership fails
+        # (read-only git objects) and is slow, so only take over the build directory.
+        sudo chown -R ${SIPX_USER}:${SIPX_USER} ${BUILD_DIR}
+    else
+        sudo find ${SOURCE_DIR} -path ${SOURCE_DIR}/.git -prune -o -exec chown ${SIPX_USER}:${SIPX_USER} {} +
+    fi
 
     echo "Done init()"
 }
@@ -267,7 +298,7 @@ function addRepos()
         yum install -y wget
 
         wget -O ${SIPXCOM_REPO} \
-            https://storage.googleapis.com/sipxecs/sipxcom/${VERSION}/${PLATFORM}-${ARCHITECTURE}/sipxcom.repo
+            https://storage.googleapis.com/sipxecs/sipxcom/${DEPS_VERSION}/${PLATFORM}-${ARCHITECTURE}/sipxcom.repo
     fi
 
     case $PLATFORM in
@@ -574,7 +605,7 @@ function configureCentOS7()
     if [ -z "${RPM}" ]; then
         sudo ../configure
     else
-        sudo ../configure --enable-rpm DISTRO="${PLATFORM}-${ARCHITECTURE}"
+        sudo ../configure --enable-rpm DISTRO="${PLATFORM}-${ARCHITECTURE}" ${DEPS_REPO_NAME:+REPO_NAME=${DEPS_REPO_NAME}}
     fi
 
     ERROR=$?
@@ -615,7 +646,7 @@ function configureRocky9()
     if [ -z "${RPM}" ]; then
         sudo ../configure
     else
-        sudo ../configure --enable-rpm DISTRO="${PLATFORM}-${ARCHITECTURE}"
+        sudo ../configure --enable-rpm DISTRO="${PLATFORM}-${ARCHITECTURE}" ${DEPS_REPO_NAME:+REPO_NAME=${DEPS_REPO_NAME}}
     fi
 
     ERROR=$?

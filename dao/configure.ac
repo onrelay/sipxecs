@@ -1,5 +1,5 @@
 AC_PREREQ(2.57)
-AC_INIT(dao, 25.01, sipx-dev@list.sipxcom.org)
+AC_INIT(dao, 27.01, sipx-dev@list.sipxcom.org)
 AM_INIT_AUTOMAKE(foreign subdir-objects tar-ustar)
 
 AC_CONFIG_FILES([

@@ -1,5 +1,5 @@
 AC_PREREQ(2.57)
-AC_INIT(mod_bcg729, 25.01, sipxcom-dev@googlegroups.com)
+AC_INIT(mod_bcg729, 27.01, sipxcom-dev@googlegroups.com)
 AC_CONFIG_AUX_DIR(config)
 AM_INIT_AUTOMAKE(foreign subdir-objects tar-ustar)
 m4_include([config/general.m4])

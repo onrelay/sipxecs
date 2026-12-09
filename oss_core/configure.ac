@@ -3,7 +3,7 @@ AC_PREREQ(2.57)
 #
 # Init library version
 #
-AC_INIT(oss_core, 25.01, info@ossapp.com)
+AC_INIT(oss_core, 27.01, info@ossapp.com)
 OSS_CORE_VERSION_CURRENT="25"
 OSS_CORE_VERSION_REVISION="1"
 OSS_CORE_VERSION_AGE="1"

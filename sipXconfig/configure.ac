@@ -1,5 +1,5 @@
 AC_PREREQ(2.57)
-AC_INIT(sipXconfig, 25.01, sipxcom-dev@googlegroups.com)
+AC_INIT(sipXconfig, 27.01, sipxcom-dev@googlegroups.com)
 AC_CONFIG_AUX_DIR(config)
 m4_include([config/general.m4])
 m4_include([config/sipXlib.m4])
