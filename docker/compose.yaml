@@ -1,0 +1,40 @@
+# sipXecs build-and-run container. Run from the docker/ folder, or use the Makefile.
+name: sipxecs
+
+services:
+  sipxecs:
+    build:
+      context: .
+      platforms: [linux/amd64]
+    image: onrelay/sipxecs-rocky9:dev
+    platform: linux/amd64
+    container_name: sipxecs
+    hostname: sipxecs
+    domainname: sipx.local
+    privileged: true          # systemd as PID 1 and mock chroots
+    cgroup: host
+    shm_size: 1g              # Postgres dynamic shared memory; Docker's default is 64 MB
+    tmpfs:
+      - /run
+      - /run/lock
+    volumes:
+      - ..:/src/sipxecs       # host checkout (sources)
+      # The whole build tree lives on a volume, not on the bind mount. Docker Desktop's
+      # macOS file sharing is far too slow for the mock chroot and the build output.
+      # The host's ../build is hidden inside the container.
+      - sipxecs-build:/src/sipxecs/build
+      - dnf-cache:/var/cache/dnf
+      - mock-cache:/var/cache/mock
+    ports:
+      - "8080:80"             # sipXconfig (http)
+      - "8443:443"            # sipXconfig (https)
+      - "5060:5060/udp"       # SIP
+      - "5060:5060/tcp"
+      - "5061:5061/tcp"       # SIP TLS
+      - "30000-30099:30000-30099/udp"   # RTP (small slice of the sipXrelay range)
+    restart: unless-stopped
+
+volumes:
+  dnf-cache:
+  mock-cache:
+  sipxecs-build:

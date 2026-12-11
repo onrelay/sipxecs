@@ -6,7 +6,7 @@ export const AuthorizationServiceName = "authorization";
 
 export interface AuthorizationService extends Service {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
     isAuthorized( authorizationType : AuthorizationType, namespace : string, key? : string ) : boolean;
 

@@ -2,7 +2,7 @@ import { Context } from "../types/context";
 
 export interface Application  {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
     isInitialized : boolean;
 

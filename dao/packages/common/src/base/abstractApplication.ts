@@ -39,7 +39,7 @@ export abstract class AbstractApplication implements Application {
         this.context = context;
     }
 
-    async init(): Promise<void> {
+    async start(): Promise<void> {
 
         AbstractLogger.init( this.context.configuration );
         

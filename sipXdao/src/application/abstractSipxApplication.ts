@@ -11,8 +11,8 @@ export const SipxApplicationName = "sipx";
 
 export abstract class AbstractSipxApplication extends AbstractApplication {
 
-	async init(): Promise<void> {
-		await super.init();
+	async start(): Promise<void> {
+		await super.start();
 		GenericDatabaseFactory.registerDocument( SipxUserDocumentName,
 			( name, collection, uri ) => new AbstractSipxUser( name, collection as CollectionDatabase<User>, uri ) );
 		GenericDatabaseFactory.registerDocument( SipxGroupDocumentName,

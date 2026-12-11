@@ -14,7 +14,51 @@ export abstract class AbstractService extends AbstractObservable implements Serv
         this.context = context;
     }
 
-    abstract init() : Promise<void>;
+    async restart() : Promise<void> {
+        
+        try {
+
+            await this.stop();
+
+            await this.start();
+
+        } catch (error) {
+
+            throw new Error( (error as any).message );
+        }
+    }
+
+    async start() : Promise<void> {
+
+        try {
+
+            await this.onStart();
+
+            this.isRunning = true;
+
+        } catch (error) {
+
+            throw new Error( (error as any).message );
+        }
+    }
+
+    async stop() : Promise<void> {
+
+        try {
+
+            await this.onStop();
+
+            this.isRunning = false;
+
+        } catch (error) {
+
+            throw new Error( (error as any).message );
+        }
+    }
+        
+    protected abstract onStart() : Promise<void>;
+
+    protected abstract onStop() : Promise<void>;
 
     protected async monitor( newMonitor : Monitor ): Promise<void> {}
  
@@ -22,7 +66,7 @@ export abstract class AbstractService extends AbstractObservable implements Serv
 
     abstract readonly name : string;
 
-    abstract isInitialized : boolean;
+    abstract isRunning : boolean;
 
     readonly context : Context;
 }

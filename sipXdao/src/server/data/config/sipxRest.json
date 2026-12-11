@@ -6,7 +6,7 @@
     "port": 443,
 
     "emulator": {
-        "username": "superadmin",
+        "adminUsername": "superadmin",
         "host": "t01.mbx.onrelay.net",
         "port": 8443
     }

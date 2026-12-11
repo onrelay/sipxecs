@@ -151,7 +151,12 @@ style_DEPS = \
 
 unitelitedir=@SIPX_VARDIR@/unitelite
 install-data-hook :
-	cp -r $(srcdir)/unitelite $(DESTDIR)@SIPX_VARDIR@/ 
+	cp -r $(srcdir)/unitelite $(DESTDIR)@SIPX_VARDIR@/
+	find $(DESTDIR)@SIPX_VARDIR@/unitelite -name .DS_Store -delete
+
+# EXTRA_DIST ships whole directories; keep macOS Finder files out of the tarball.
+dist-hook :
+	find $(distdir) -name .DS_Store -delete
 
 precommit : style validate-xml
 

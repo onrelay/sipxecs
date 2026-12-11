@@ -23,20 +23,12 @@ export class ConfigurationServiceImpl extends AbstractService implements Configu
     }
 
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log = LoggerFactory.logger( this.name );
+        log.traceInOut( "onStart()" );
+    }
 
-        try {
-            log = LoggerFactory.logger(this.name);
-
-            this.isInitialized = true;
-
-            log.traceInOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing configuration service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
     }
 
     parse( configData : object, key? : string, language? : string ) : any {
@@ -65,6 +57,6 @@ export class ConfigurationServiceImpl extends AbstractService implements Configu
 
     readonly configurationManager: ConfigurationManager;
 
-    isInitialized = false;
+    isRunning = false;
 
 }

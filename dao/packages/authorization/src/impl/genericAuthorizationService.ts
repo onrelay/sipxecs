@@ -21,21 +21,13 @@ export class GenericAuthorizationService extends AbstractService implements Auth
     }
 
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log = LoggerFactory.logger( this.name );
+        log.traceInOut( "onStart()" );
+    }
 
-        try {
-
-            log = LoggerFactory.logger( this.name );
-
-            this.isInitialized = true;
-
-            log.traceInOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing authorization service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
+        this.clearAuthorizationManagers();
     }
 
     // Supersets are namespace prefixes, so walk up the chain instead of scanning every authorization.
@@ -106,5 +98,5 @@ export class GenericAuthorizationService extends AbstractService implements Auth
 
     readonly authorizationManagers = new Map<string,AuthorizationManager[]>();
 
-    isInitialized = false;
+    isRunning = false;
 }

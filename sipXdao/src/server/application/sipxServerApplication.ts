@@ -1,16 +1,19 @@
 
+import { IncomingMessage, ServerResponse } from "node:http";
 import { ApplicationConfigurationName, Context, Environments, Language, Platforms, Target, Targets } from "@dao/common";
+import { authenticationServiceFactory, AuthenticationServiceFactory } from "@dao/authentication";
 import { ConfigurationManager, configurationServiceFactory, ConfigurationServiceFactory } from "@dao/configuration";
-import { DatabasePlatforms, databaseServiceFactory, DatabaseServiceFactory, GenericDatabaseFactory, GenericDatabaseService, log } from "@dao/database";
-import { ServerRestDatabaseTransport } from "@dao/server";
+import { databaseServiceFactory, DatabaseServiceFactory, log } from "@dao/database";
+import { AbstractServerRestAdapter } from "@dao/server";
 import { SipxApplicationName, AbstractSipxApplication } from "../../application/abstractSipxApplication";
-import { SipxRestDatabaseManager, sipxRestDatabaseName } from "../../database/backends/rest/sipxRestDatabaseManager";
 import { SipxTranslator } from "../../application/sipxTranslator";
+import { SipxServerAuthenticationService } from "../authentication/sipxServerAuthenticationService";
 import { SipxServerConfigurationManager } from "../configuration/sipxServerConfigurationManager";
+import { SipxServerDatabaseService } from "../database/sipxServerDatabaseService";
 
 export class SipxServerApplication extends AbstractSipxApplication {
 
-    constructor( params?: { target: Target; configuration: ConfigurationManager; credentials?: { username: string; password: string } } ) {
+    constructor( params?: { target: Target; configuration: ConfigurationManager; baseUrl?: string; credentials?: { username: string; password: string } } ) {
 
         const target = params?.target ?? ( process.env.TARGET ?? Targets.Production ) as Target;
         const sipxRestConfiguration = new SipxServerConfigurationManager( target );
@@ -30,50 +33,38 @@ export class SipxServerApplication extends AbstractSipxApplication {
 
         } as Context );
 
-        this.sipxRestConfiguration = sipxRestConfiguration;
-        this.bridgeConfiguration = configuration;
-        this.sipxRestCredentials = params?.credentials;
+        const baseUrl = params?.baseUrl ?? "/";
+        this.restTransport = new AbstractServerRestAdapter( configuration );
+        this.authenticationService = new SipxServerAuthenticationService( this.context, baseUrl, this.restTransport, configuration );
 
         ConfigurationServiceFactory.create( this.context );
 
-        DatabaseServiceFactory.create( 
-            new GenericDatabaseService( this.context )
+        DatabaseServiceFactory.create(
+            new SipxServerDatabaseService( this.context, {
+                sipxRestConfiguration,
+                bridgeConfiguration: configuration,
+                baseUrl,
+                router: this.restTransport,
+                credentials: params?.credentials
+            } )
         );
+
+        AuthenticationServiceFactory.create( this.authenticationService );
 
         this.context.translator.load();
 
-        this.ready = this.init();
     }
 
-    async init(): Promise<void> {
+    async start(): Promise<void> {
 
         try {
-            await super.init();
+            await super.start();
 
-            await configurationServiceFactory!.get().init();
+            await configurationServiceFactory!.get().start();
 
-            await databaseServiceFactory!.get().init();
+            await databaseServiceFactory!.get().start();
 
-            const sipxRestBaseUrl = "https://" + 
-                this.sipxRestConfiguration.config( "sipxRest", "host") + 
-                ":" +
-                this.sipxRestConfiguration.config( "sipxRest", "port") + 
-                this.sipxRestConfiguration.config( "sipxRest", "path");
-
-            const databaseManager = new SipxRestDatabaseManager( {
-                baseUrl: sipxRestBaseUrl,
-                credentials: this.sipxRestCredentials
-            } );
-
-            await databaseServiceFactory!.get().addDatabaseFactory(
-                new GenericDatabaseFactory(
-                    DatabasePlatforms.Rest,
-                    sipxRestDatabaseName,
-                    databaseManager
-                )
-            );
-
-            this.restDatabaseTransport = new ServerRestDatabaseTransport( this.bridgeConfiguration, databaseManager );
+            await authenticationServiceFactory!.get().start();
 
             log.traceInOut( "init()");
 
@@ -87,15 +78,20 @@ export class SipxServerApplication extends AbstractSipxApplication {
         this.isInitialized = true;
     }
 
+    async handleRequest( request: IncomingMessage, response: ServerResponse ): Promise<void> {
+
+        if( !this.isInitialized ) {
+            response.statusCode = 503;
+            response.end();
+            return;
+        }
+
+        await this.restTransport.handleRequest( request, response );
+    }
+
     isInitialized = false;
 
-    readonly ready: Promise<void>;
+    private readonly authenticationService: SipxServerAuthenticationService;
 
-    private readonly sipxRestConfiguration: ConfigurationManager;
-
-    private readonly bridgeConfiguration: ConfigurationManager;
-
-    private readonly sipxRestCredentials?: { username: string; password: string };
-
-    protected restDatabaseTransport?: ServerRestDatabaseTransport;
+    protected readonly restTransport: AbstractServerRestAdapter;
 }

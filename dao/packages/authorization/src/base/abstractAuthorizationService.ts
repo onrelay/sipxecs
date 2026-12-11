@@ -22,21 +22,12 @@ export abstract class AbstractAuthorizationService extends AbstractService imple
     }
 
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log.traceInOut( "onStart()" );
+    }
 
-        log.traceIn("init()" );
-
-        try {
-
-            this.isInitialized = true;
-
-            log.traceOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing authorization service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
+        this.clearAuthorizationManagers();
     }
 
     // Supersets are namespace prefixes, so walk up the chain instead of scanning every authorization.
@@ -107,5 +98,5 @@ export abstract class AbstractAuthorizationService extends AbstractService imple
 
     readonly authorizationManagers = new Map<string,AuthorizationManager[]>();
 
-    isInitialized = false;
+    isRunning = false;
 }

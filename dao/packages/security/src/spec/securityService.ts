@@ -8,7 +8,7 @@ export const SecurityConfigurationName = "security";
 
 export interface SecurityService extends Service {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
     clearCurrentKeys() : void;
 

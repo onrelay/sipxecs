@@ -1,6 +1,5 @@
-import { Logger, Service } from "@dao/common";
+import { Service } from "@dao/common";
 import { DatabaseFactory } from "./databaseFactory";
-import { DatabaseManager } from "./databaseManager";
 import { Entity } from "../../documents/spec/entity";
 import { DatabasePlatform } from "../defs/databasePlatform";
 
@@ -26,7 +25,7 @@ export const TemplatesCollection = "templates";
 
 export interface DatabaseService extends Service {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
     updateCurrentEntity( 
         entityCollectionName : string, 

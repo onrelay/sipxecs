@@ -1,6 +1,8 @@
 export { ClientFirestoreDatabaseManager } from "./database/backends/firestore/clientFirestoreDatabaseManager";
 export { ClientRestDatabaseManager } from "./database/backends/rest/clientRestDatabaseManager";
-export { ClientRestDatabaseTransport as ClientRestTransport } from "./database/backends/rest/clientRestDatabaseTransport";
+export { AbstractClientRestAdapter } from "./rest/abstractClientRestAdapter";
+export { AbstractClientRestDatabaseAdapter } from "./database/backends/rest/abstractClientRestDatabaseAdapter";
+export { ClientRestAuthenticationAdapter } from "./authentication/backends/rest/clientRestAuthenticationAdapter";
 
 export { AbstractPersistentState } from "./persistentState/base/abstractPersistentState";
 export { PersistentState } from "./persistentState/spec/persistentState";

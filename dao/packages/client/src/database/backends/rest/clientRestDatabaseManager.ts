@@ -10,7 +10,7 @@ import {
     log,
 } from "@dao/database";
 import { ClientRestDatabaseConverter } from "./clientRestDatabaseConverter";
-import { ClientRestDatabaseTransport } from "./clientRestDatabaseTransport";
+import { AbstractClientRestDatabaseAdapter } from "./abstractClientRestDatabaseAdapter";
 
 /**
  * This class provides a client-side bridge to a backend REST API,
@@ -23,7 +23,8 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
     constructor( params: { 
         baseUrl: string,
         clientEncryption : boolean,
-        useArchive : boolean
+        useArchive : boolean,
+        transport?: AbstractClientRestDatabaseAdapter
         } ) {
 
         log.traceInOut( "constructor()", params );
@@ -36,7 +37,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
             converter: new ClientRestDatabaseConverter()
         });
 
-        this._transport = new ClientRestDatabaseTransport( params.baseUrl );
+        this._transport = params.transport ?? new AbstractClientRestDatabaseAdapter( params.baseUrl );
     }
 
     async init() : Promise<void> {
@@ -259,7 +260,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
         return this.databaseFactory().documentFromRecord( uri, record );
     }
 
-    private readonly _transport: ClientRestDatabaseTransport;
+    private readonly _transport: AbstractClientRestDatabaseAdapter;
 
 }
 

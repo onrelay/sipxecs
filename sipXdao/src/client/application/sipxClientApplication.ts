@@ -2,18 +2,17 @@ import { ApplicationConfigurationName, Context, Environments, Language, log, Pla
 import { AuthenticationService, authenticationServiceFactory, AuthenticationServiceFactory } from "@dao/authentication";
 import { ConfigurationManager, configurationServiceFactory, ConfigurationServiceFactory } from "@dao/configuration";
 import { authorizationServiceFactory, AuthorizationServiceFactory, GenericAuthorizationService } from "@dao/authorization";
-import { GenericDatabaseFactory, GenericDatabaseService, DatabasePlatforms, DatabaseServiceFactory, databaseServiceFactory } from "@dao/database";
-import { ClientRestDatabaseManager } from "@dao/client";
+import { DatabaseServiceFactory, databaseServiceFactory } from "@dao/database";
 import { SipxApplicationName, AbstractSipxApplication } from "../../application/abstractSipxApplication";
 import { SipxTranslator } from "../../application/sipxTranslator";
-import { sipxRestDatabaseName } from "../../database/backends/rest/sipxRestDatabaseManager";
+import { SipxClientDatabaseService } from "../database/sipxClientDatabaseService";
 
 export class SipxClientApplication extends AbstractSipxApplication {
 
     constructor( params: {
         target: Target;
         configuration: ConfigurationManager;
-        authentication: ( context: Context ) => AuthenticationService;
+        authentication: ( context: Context, serverUrl: string ) => AuthenticationService;
         serverUrl: string;
     } ) {
 
@@ -29,34 +28,29 @@ export class SipxClientApplication extends AbstractSipxApplication {
 
         ConfigurationServiceFactory.create( this.context );
         AuthorizationServiceFactory.create( new GenericAuthorizationService( this.context ) );
-        DatabaseServiceFactory.create( new GenericDatabaseService( this.context ) );
-        AuthenticationServiceFactory.create( params.authentication( this.context ) );
+        DatabaseServiceFactory.create( new SipxClientDatabaseService( this.context, this.serverUrl ) );
+        AuthenticationServiceFactory.create( params.authentication( this.context, this.serverUrl ) );
 
         this.context.translator.load();
-        this.ready = this.init();
     }
 
-    async init(): Promise<void> {
+    start(): Promise<void> {
+        if( this.startPromise == null ) {
+            this.startPromise = this.startApplication();
+        }
+        return this.startPromise;
+    }
+
+    private async startApplication(): Promise<void> {
 
         try {
-            await super.init();
-            await configurationServiceFactory!.get().init();
-            await authorizationServiceFactory!.get().init();
-            await databaseServiceFactory!.get().init();
+            await super.start();
+            await configurationServiceFactory!.get().start();
+            await authorizationServiceFactory!.get().start();
+            await databaseServiceFactory!.get().start();
 
-            await databaseServiceFactory!.get().addDatabaseFactory(
-                new GenericDatabaseFactory(
-                    DatabasePlatforms.Rest,
-                    sipxRestDatabaseName,
-                    new ClientRestDatabaseManager( {
-                        baseUrl: this.serverUrl,
-                        clientEncryption: false,
-                        useArchive: false
-                    } )
-                )
-            );
+            await authenticationServiceFactory!.get().start();
 
-            await authenticationServiceFactory!.get().init();
             log.traceInOut( "init()" );
 
         } catch( error ) {
@@ -69,7 +63,11 @@ export class SipxClientApplication extends AbstractSipxApplication {
 
     isInitialized = false;
 
-    readonly ready: Promise<void>;
-
     private readonly serverUrl: string;
+
+    private startPromise?: Promise<void>;
+
+    authenticatedEntity() {
+        return authenticationServiceFactory!.get().authenticatedEntity();
+    }
 }

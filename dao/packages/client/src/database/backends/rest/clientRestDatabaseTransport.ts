@@ -1,9 +1,10 @@
 import { DatabaseFilter, DatabaseRecord, HttpOperations, log } from "@dao/database";
+import { AbstractClientRestAdapter } from "../../../rest/abstractClientRestAdapter";
 
-export class ClientRestDatabaseTransport {
+export class AbstractClientRestDatabaseTransport extends AbstractClientRestAdapter {
 
     constructor( baseUrl: string ) {
-        this._baseUrl = baseUrl.replace(/\/$/, "");
+        super( baseUrl );
     }
 
     async getOne( uri: string ): Promise<DatabaseRecord | undefined> {
@@ -139,9 +140,4 @@ export class ClientRestDatabaseTransport {
         }
     }
 
-    private url( uri: string ): string {
-        return `${this._baseUrl}/${uri.replace(/^\//, "")}`;
-    }
-
-    private readonly _baseUrl: string;
 }

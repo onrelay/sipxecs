@@ -6,7 +6,7 @@ import { DatabasePlatform } from "../defs/databasePlatform";
 
 export let log : Logger;
 
-export class GenericDatabaseService extends AbstractService implements DatabaseService  {
+export abstract class AbstractDatabaseService extends AbstractService implements DatabaseService  {
 
     constructor( 
         context : Context,
@@ -34,21 +34,12 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
         }
     }
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log = LoggerFactory.logger( this.name );
+        log.traceInOut( "onStart()" );
+    }
 
-        try {
-
-            log = LoggerFactory.logger( this.name ); 
-
-            this.isInitialized = true;
-
-            log.traceInOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing database service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
     }
 
     async addDatabaseFactory( databaseFactory : DatabaseFactory ) : Promise<void> {
@@ -274,10 +265,13 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
 
     readonly name = DatabaseServiceName;
 
-    isInitialized = false;
+    isRunning = false;
 
     readonly _databaseFactories = new Map<string,DatabaseFactory>();
 
     private _currentEntity? : Entity;
 
+}
+
+export class GenericDatabaseService extends AbstractDatabaseService {
 }

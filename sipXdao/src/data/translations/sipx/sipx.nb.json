@@ -1,0 +1,16 @@
+{
+    "login": {
+        "signIn": "Logg inn",
+        "verificationCode": "Bekreftelseskode",
+        "usernameOrEmail": "Brukernavn eller e-post",
+        "password": "Passord",
+        "verify": "Bekreft",
+        "email": "E-post",
+        "sendSignInLink": "Send innloggingslenke",
+        "checkEmail": "Sjekk e-posten din for innloggingslenken.",
+        "starting": "Starter innlogging...",
+        "authenticationFailed": "Autentisering mislyktes",
+        "pinVerificationFailed": "Bekreftelse av PIN-kode mislyktes",
+        "startupFailed": "Kunne ikke starte innlogging"
+    }
+}

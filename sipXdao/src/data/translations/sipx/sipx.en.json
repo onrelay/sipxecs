@@ -1,0 +1,16 @@
+{
+    "login": {
+        "signIn": "Sign in",
+        "verificationCode": "Verification code",
+        "usernameOrEmail": "Username or email",
+        "password": "Password",
+        "verify": "Verify",
+        "email": "Email",
+        "sendSignInLink": "Send sign-in link",
+        "checkEmail": "Check your email for the sign-in link.",
+        "starting": "Starting sign in...",
+        "authenticationFailed": "Authentication failed",
+        "pinVerificationFailed": "PIN verification failed",
+        "startupFailed": "Unable to start login"
+    }
+}

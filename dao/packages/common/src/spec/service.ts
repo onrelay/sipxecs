@@ -3,9 +3,13 @@ import { Observable } from "./observable";
 
 export interface Service extends Observable {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
-    isInitialized : boolean;
+    stop() : Promise<void>;
+
+    restart() : Promise<void>;
+
+    isRunning : boolean;
 
     readonly name : string;
 

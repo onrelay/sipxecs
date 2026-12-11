@@ -1,26 +1,21 @@
 import {
-    AbstractObservable,
+    AbstractService,
     Context,
-    Environment,
     Monitor,
     Observation,
-    Platform,
-    Target,
 } from "@dao/common";
 import { MediaManager } from "../spec/mediaManager";
 import { StorageService } from "../spec/storageService";
 
-export class StorageServiceImpl extends AbstractObservable implements StorageService {
+export class StorageServiceImpl extends AbstractService implements StorageService {
 
     constructor( context : Context, mediaManager : MediaManager ) {
 
-        super();
+        super( context );
 
         //log.traceInOut("constructor()", target ); 
 
         try {
-
-            this.context = context;
 
             this.mediaManager = mediaManager;
 
@@ -31,30 +26,20 @@ export class StorageServiceImpl extends AbstractObservable implements StorageSer
         }
     }
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        await this.mediaManager.init();
+    }
 
-        try {
-
-            this.mediaManager.init();
-            this.isInitialized = true;
-
-
-        } catch (error) {
-            console.warn("init()", "Error initializing storage service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
     }
 
     protected async monitor( newMonitor : Monitor ): Promise<void> {}
 
     protected async release(observationFilter?: Observation[], objectIdsFilter?: string[]): Promise<void> {}
 
-    isInitialized = false;
+    isRunning = false;
 
     readonly name = "storage";
-
-    readonly context : Context;
 
     readonly mediaManager : MediaManager; 
 

@@ -1,42 +1,13 @@
 import { IncomingMessage, ServerResponse } from "node:http";
-import { createServer, Server } from "node:https";
 import { DatabaseFilter, DatabaseManager, DatabaseRecord, HttpOperations, log } from "@dao/database";
 import { ConfigurationManager } from "@dao/configuration";
+import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
 
-export class ServerRestDatabaseTransport {
+export class AbstractServerRestDatabaseTransport extends AbstractServerRestAdapter {
 
     constructor( configurationManager: ConfigurationManager, databaseManager: DatabaseManager ) {
-        this._configurationManager = configurationManager;
+        super( configurationManager );
         this._databaseManager = databaseManager;
-    }
-
-    async start(): Promise<void> {
-        const key = this._configurationManager.config( "https", "key" );
-        const cert = this._configurationManager.config( "https", "cert" );
-        const port = Number( this._configurationManager.config( "https", "port" ) );
-
-        if( key == null || cert == null || !Number.isInteger( port ) ) {
-            throw new Error( "Incomplete HTTPS configuration" );
-        }
-
-        this._server = createServer( { key, cert }, this.handleRequest );
-
-        await new Promise<void>( (resolve, reject) => {
-            this._server!.once( "error", reject );
-            this._server!.listen( port, resolve );
-        } );
-    }
-
-    async stop(): Promise<void> {
-        if( this._server == null ) {
-            return;
-        }
-
-        await new Promise<void>( (resolve, reject) => {
-            this._server!.close( error => error == null ? resolve() : reject( error ) );
-        } );
-
-        delete this._server;
     }
 
     async getOne( uri: string ): Promise<DatabaseRecord | undefined> {
@@ -142,7 +113,7 @@ export class ServerRestDatabaseTransport {
         }
     }
 
-    private handleRequest = async ( request: IncomingMessage, response: ServerResponse ): Promise<void> => {
+    async handleRequest( request: IncomingMessage, response: ServerResponse ): Promise<void> {
         const uri = request.url;
 
         if( uri == null ) {
@@ -200,7 +171,7 @@ export class ServerRestDatabaseTransport {
             response.statusCode = 500;
             response.end( (error as Error).message );
         }
-    };
+    }
 
     private readRequestBody( request: IncomingMessage ): Promise<DatabaseRecord | DatabaseFilter[]> {
         return new Promise( (resolve, reject) => {
@@ -219,9 +190,5 @@ export class ServerRestDatabaseTransport {
         } );
     }
 
-    private readonly _configurationManager: ConfigurationManager;
-
     private readonly _databaseManager: DatabaseManager;
-
-    private _server?: Server;
 }

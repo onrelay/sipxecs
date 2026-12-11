@@ -4,7 +4,7 @@ import { MediaManager } from "./mediaManager";
 
 export interface StorageService extends Service {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
 
     readonly mediaManager : MediaManager; 
 }

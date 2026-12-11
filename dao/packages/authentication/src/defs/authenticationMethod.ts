@@ -5,7 +5,15 @@ export const AuthenticationMethods = {
 
     Basic   : "basic",
 
+    MagicLink: "magicLink",
+
     MultiFactor : "multiFactor",
+
+    EmailSecondFactor : "emailSecondFactor",
+
+    SmsSecondFactor : "smsSecondFactor",
+
+    AppSecondFactor : "appSecondFactor",
 
     Certificate  : "certificate",
 

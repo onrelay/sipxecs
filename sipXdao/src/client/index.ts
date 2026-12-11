@@ -1,3 +1,12 @@
 export { AbstractSipxAuthenticationService } from "../authentication/abstractSipxAuthenticationService";
 export { SipxConfigurationManager } from "../configuration/sipxConfigurationManager";
 export { SipxClientApplication } from "./application/sipxClientApplication";
+export { SipxClientDatabaseService } from "./database/sipxClientDatabaseService";
+export { SipxClientAuthenticationService } from "./authentication/sipxClientAuthenticationService";
+export { AbstractLogin } from "./authentication/action/abstractLogin";
+export { BasicLogin } from "./authentication/action/basicLogin";
+export { MagicLinkLogin } from "./authentication/action/magicLinkLogin";
+export { Login } from "./ui/controller/sipxLogin";
+export type { LoginProps } from "./ui/controller/sipxLogin";
+export { SipxButton, SipxTextField, SipxLoginDialog } from "./ui";
+export type { SipxButtonProps, SipxTextFieldProps, SipxLoginDialogProps } from "./ui";

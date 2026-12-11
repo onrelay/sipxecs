@@ -2,6 +2,9 @@ import { AbstractService, Context, Environments, Logger, LoggerFactory, Monitor,
 import { AuthorizationManager, authorizationServiceFactory, GenericAuthorizationManager } from "@dao/authorization";
 import { AuthenticationService, AuthenticationServiceName } from "../spec/authenticationService";
 import { AuthenticatedEntity } from "../types/authenticatedEntity";
+import { AuthenticationCredentials } from "../types/authenticationCredentials";
+import { AuthenticationMethod, AuthenticationMethods } from "../defs/authenticationMethod";
+import { AuthenticationConfigurationName, AuthenticationMethodConfigurationKey, AuthenticationMaxRetriesConfigurationKey } from "../spec/authenticationService";
 
 export let log : Logger;
 
@@ -20,24 +23,56 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
     }
 
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log = LoggerFactory.logger( this.name );
+        log.traceInOut( "onStart()" );
+    }
 
+    protected async onStop() : Promise<void> {
+        this.setAuthenticatedEntity( undefined );
+    }
+
+    async authenticationMethod() : Promise<AuthenticationMethod> {
+        const method = this.context.configuration.config(
+            AuthenticationConfigurationName,
+            AuthenticationMethodConfigurationKey
+        );
+
+        if( typeof method !== "string" || !Object.values( AuthenticationMethods ).includes( method as AuthenticationMethod ) ) {
+            throw new Error( "Invalid configured authentication method" );
+        }
+
+        return method as AuthenticationMethod;
+    }
+
+    async maxRetries() : Promise<number> {
+        log.traceIn( "maxRetries()" );
         try {
-            log = LoggerFactory.logger( this.name );
+            const maxRetries = this.context.configuration.config(
+                AuthenticationConfigurationName,
+                AuthenticationMaxRetriesConfigurationKey
+            ) ?? 3;
 
-            this.isInitialized = true;
+            if( typeof maxRetries !== "number" || !Number.isSafeInteger( maxRetries ) || maxRetries < 0 ) {
+                throw new Error( "Invalid configured maximum authentication retries" );
+            }
 
-            log.traceInOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing authentication service", error);
-
-            throw new Error( (error as any).message );
+            return maxRetries;
+        } catch( error ) {
+            log.warn( "Error reading maximum authentication retries", error );
+            throw error;
+        } finally {
+            log.traceOut( "maxRetries()" );
         }
     }
 
     authenticatedEntity() : AuthenticatedEntity | undefined {
         return this._authenticatedEntity;
+    }
+
+    protected setAuthenticatedEntity( authenticatedEntity?: AuthenticatedEntity ) : void {
+        this._authenticatedEntity = authenticatedEntity;
+        this.updateAuthorizations();
     }
 
 
@@ -58,7 +93,15 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
             authorizationManagers );
     }
 
-    isInitialized = false;
+    abstract login(
+        _authenticationMethod : AuthenticationMethod,
+        _authenticationCredentials : AuthenticationCredentials,
+        _onNotify : ( authenticatedEntity? : AuthenticatedEntity ) => Promise<void>
+    ) : Promise<void>;
+
+    abstract logout() : Promise<void>;
+
+    isRunning = false;
 
     readonly name = AuthenticationServiceName;
 

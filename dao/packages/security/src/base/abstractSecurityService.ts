@@ -21,21 +21,13 @@ export abstract class AbstractSecurityService extends AbstractService implements
         }
     }
 
-    async init() : Promise<void> {
+    protected async onStart() : Promise<void> {
+        log = LoggerFactory.logger( this.name );
+        log.traceInOut( "onStart()" );
+    }
 
-        try {
-
-            log = LoggerFactory.logger( this.name ); 
-
-            this.isInitialized = true;
-
-            log.traceInOut("init()" );
-
-        } catch (error) {
-            log.warn("init()", "Error initializing application service", error);
-
-            throw new Error( (error as any).message );
-        }
+    protected async onStop() : Promise<void> {
+        this.clearCurrentKeys();
     }
 
     clearCurrentKeys() : void {

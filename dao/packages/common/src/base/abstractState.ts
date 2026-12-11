@@ -16,7 +16,24 @@ export abstract class AbstractState implements State {
         this.stateMachine = params.stateMachine;
     }
 
+    protected async onEnter() : Promise<void> {
+        log.traceInOut( "onEnter()", this.name );
+    }
+
+    protected async onExit() : Promise<void> {
+        log.traceInOut( "onExit()", this.name );
+    }
+
+    async enter() : Promise<void> {
+        await this.onEnter();
+    }
+
+    async exit() : Promise<void> {
+        await this.onExit();
+    }
+
     readonly name : string;
 
     readonly stateMachine : StateMachine;
 }
+

@@ -62,7 +62,7 @@ export { DatabaseObserverImpl } from "./core/impl/databaseObserverImpl";
 export { DatabaseServiceFactory, databaseServiceFactory } from "./core/impl/databaseServiceFactory";
 export { DocumentsDatabaseImpl } from "./core/impl/documentsDatabaseImpl";
 export { GenericDatabaseDocument } from "./core/impl/genericDatabaseDocument";
-export { GenericDatabaseService, log } from "./core/impl/genericDatabaseService";
+export { AbstractDatabaseService, GenericDatabaseService, log } from "./core/impl/genericDatabaseService";
 export { GenericDatabaseFactory } from "./core/impl/genericDatabaseFactory";
 export { GenericDatabaseSubdocument } from "./core/impl/genericDatabaseSubdocument";
 export { OptionsReference } from "./core/impl/optionsReference";

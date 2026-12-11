@@ -20,14 +20,14 @@ export class SipxAgentApplication extends AbstractSipxApplication {
         ConfigurationServiceFactory.create( this.context );
         DatabaseServiceFactory.create( new GenericDatabaseService( this.context ) );
 
-        this.init();
+        void this.start();
     }
 
-    async init(): Promise<void> {
+    async start(): Promise<void> {
 
-        await super.init();
-        await configurationServiceFactory?.get().init();
-        await databaseServiceFactory?.get().init();
+        await super.start();
+        await configurationServiceFactory?.get().start();
+        await databaseServiceFactory?.get().start();
 
         const restBaseUrl = process.env.SIPX_REST_BASE_URL
             ?? `https://${process.env.SIPX_REST_HOST ?? "127.0.0.1"}:${process.env.SIPX_REST_PORT ?? "8443"}${process.env.SIPX_REST_PATH ?? "/sipxconfig/rest"}`;

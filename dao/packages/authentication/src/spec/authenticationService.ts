@@ -1,11 +1,27 @@
 import { Service } from "@dao/common"
 import { AuthenticatedEntity } from "../types/authenticatedEntity";
+import { AuthenticationMethod } from "../defs/authenticationMethod";
+import { AuthenticationCredentials } from "../types/authenticationCredentials";
 
 export const AuthenticationServiceName = "authentication";
+export const AuthenticationConfigurationName = "authentication";
+export const AuthenticationMethodConfigurationKey = "authenticationMethod";
+export const AuthenticationMaxRetriesConfigurationKey = "maxRetries";
 
 export interface AuthenticationService extends Service {
 
-    init() : Promise<void>;
+    start() : Promise<void>;
+
+    authenticationMethod() : Promise<AuthenticationMethod>;
+
+    maxRetries() : Promise<number>;
+
+    login( authenticationMethod : AuthenticationMethod, 
+        authenticationCredentials : AuthenticationCredentials,
+        onNotify : ( authenticatedEntity? : AuthenticatedEntity ) => Promise<void>
+     ) : Promise<void>;
+
+    logout() : Promise<void>;
 
     authenticatedEntity() : AuthenticatedEntity | undefined;
 }

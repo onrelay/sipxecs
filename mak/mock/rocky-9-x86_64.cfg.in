@@ -123,6 +123,7 @@ enabled=1
 name=build
 #baseurl=http://localhost:@REPO_PORT@/Rocky_9/x86_64/
 baseurl=file:///src/sipxecs/build/repo/Rocky_9/x86_64/
+metadata_expire=0
 
 """
 

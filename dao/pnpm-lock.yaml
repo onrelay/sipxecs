@@ -92,6 +92,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@dao/authentication':
+        specifier: workspace:*
+        version: link:../authentication
       '@dao/common':
         specifier: workspace:*
         version: link:../common

@@ -16,5 +16,9 @@ export type AuthenticatedEntity = {
     authenticatedEntityCollectionName : string;
 
     authId : string;
-    
+
+    pinRequired : boolean;
+
+    magicLinkRequired : boolean;
+
 };
