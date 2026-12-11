@@ -8,6 +8,7 @@ webrtc_PKGS = \
 	httpclient5 \
 	jakarta.servlet-api \
 	jakarta.websocket-api \
+	jakarta.websocket-client-api \
 	jetty-ee10-servlet \
 	jetty-ee10-websocket-jakarta-server \
 	jetty-http \

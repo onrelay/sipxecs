@@ -9,6 +9,7 @@ import java.util.Properties;
 
 import org.apache.log4j.Logger;
 
+import javax.sip.InvalidArgumentException;
 import javax.sip.ListeningPoint;
 import javax.sip.SipException;
 import javax.sip.SipFactory;
@@ -55,7 +56,7 @@ public final class WebrtcGateway implements AutoCloseable {
         }
     }
 
-    private void startInternal() throws SipException {
+    private void startInternal() throws SipException, InvalidArgumentException {
         configureTls();
 
         SipFactory sipFactory = SipFactory.getInstance();
