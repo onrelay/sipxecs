@@ -1,26 +1,8 @@
-export type CreateSipxUserRequest = {
-    userName: string;
-    firstName?: string;
-    lastName?: string;
-    emailAddress?: string;
-    pin?: string;
-    sipPassword?: string;
-};
-
-export type CreateSipxUserPlan = {
-    summary: string;
-    userName: string;
-    risk: "low";
-};
-
-export type CreateSipxUserResult = {
-    ok: boolean;
-    uri?: string;
-    summary: string;
-};
+import type { SipxUser } from "@sipxdao";
+import type { AgentActionPlan } from "../../sdk/spec/agentAction";
 
 export interface CreateSipxUserAction {
-    plan( request: CreateSipxUserRequest ): Promise<CreateSipxUserPlan>;
+    plan( user: SipxUser ): Promise<AgentActionPlan>;
 
-    apply( request: CreateSipxUserRequest, plan: CreateSipxUserPlan ): Promise<CreateSipxUserResult>;
+    apply( user: SipxUser, plan: AgentActionPlan ): Promise<SipxUser>;
 }

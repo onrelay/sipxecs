@@ -6,6 +6,8 @@ export const HttpOperations = {
 
     Post      : "POST",
 
+    Put       : "PUT",
+
     Delete    : "DELETE",
 
     Update    : "UPDATE"
@@ -13,6 +15,5 @@ export const HttpOperations = {
 } as const
 
 export type HttpOperation = (typeof HttpOperations)[keyof typeof HttpOperations]; 
-
 
 

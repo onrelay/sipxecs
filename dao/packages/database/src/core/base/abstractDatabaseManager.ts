@@ -19,6 +19,7 @@ import { PropertiesSelector } from "../types/propertiesSelector";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
 import { DatabaseTypes } from "../defs/databaseType";
 import { DatabaseFactory } from "../spec/databaseFactory";
+import { DatabaseAccess, DatabasePermissionDeniedError } from "../impl/databaseAccess";
 
 export abstract class AbstractDatabaseManager extends AbstractObservable implements DatabaseManager {
 
@@ -61,6 +62,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         log.traceIn( "("+collectionDatabase.collectionName()+")", "documents()", documentPaths );
 
         try {
+            collectionDatabase.requireListAccess();
             if( !collectionDatabase.databaseAccess().allowRead ) {
                 throw new Error( "No read access to collection " + collectionDatabase.collectionName() );
             }
@@ -68,14 +70,13 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
             let initialResult = new Map<string,DatabaseDocument>();
 
             if( documentPaths != null ) {
-                documentPaths.forEach( async (documentPath) => { 
-
-                    let databaseDocument : DatabaseDocument = collectionDatabase.newDocument( documentPath );
-
+                await Promise.all( documentPaths.map( async documentPath => {
+                    const databaseDocument = collectionDatabase.newDocument( documentPath );
                     await this.readDocument( collectionDatabase, databaseDocument );
-
-                    initialResult.set( documentPath, databaseDocument );
-                } );
+                    if( databaseDocument.databaseAccess().allowList ) {
+                        initialResult.set( documentPath, databaseDocument );
+                    }
+                } ) );
             }
 
             log.traceOut( "("+collectionDatabase.collectionName()+")", "documents()", initialResult );
@@ -295,7 +296,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         database : Database<DatabaseDocument>, 
         properties : Map<string,string> ) : Promise<DatabaseDocument | undefined> {
 
-        log.traceIn( "documentWithProperties()", {properties} );
+        log.traceIn( "documentWithProperties()", database.path(), [...properties.keys()] );
 
         try {
             let databaseDocuments = await this.documentsWithProperties( database, properties);
@@ -310,7 +311,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                 throw new Error( "Multiple documents with properties: [" + {properties} + "]");
             }
 
-            log.traceOut( "documentWithProperties()", {properties} );
+            log.traceOut( "documentWithProperties()", database.path() );
             return Array.from( databaseDocuments.values()! )![0]!;
 
         } catch( error ) {
@@ -338,8 +339,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
+            collectionGroupDatabase.requireListAccess();
             if( !collectionGroupDatabase.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
+                throw new Error( DatabasePermissionDeniedError );
             }
 
             let result = new Map<string,DatabaseDocument>();
@@ -362,7 +364,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + documentRecord);
                         } 
 
-                        result.set( documentUri, databaseDocument! );
+                        if( databaseDocument.databaseAccess().allowList ) {
+                            result.set( documentUri, databaseDocument );
+                        }
 
 
                     } catch (error) {
@@ -387,8 +391,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         log.traceIn( "("+collectionGroupDatabase.collectionName()+")", "referenceHandles()");
 
         try {
+            collectionGroupDatabase.requireListAccess();
             if( !collectionGroupDatabase.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
+                throw new Error( DatabasePermissionDeniedError );
             }
 
             let result = new Map<string,ReferenceHandle<DatabaseDocument>>();
@@ -411,7 +416,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        result.set( documentPath, databaseDocument!.referenceHandle() );
+                        if( databaseDocument.databaseAccess().allowList ) {
+                            result.set( documentPath, databaseDocument.referenceHandle() );
+                        }
 
 
                     } catch (error) {
@@ -437,8 +444,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
+            collectionDatabase.requireListAccess();
             if( !collectionDatabase.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
+                throw new Error( DatabasePermissionDeniedError );
             }
 
             let result = new Map<string,DatabaseDocument>();
@@ -470,7 +478,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
             }
 
             log.traceOut( "("+collectionDatabase.collectionName()+")", "collection()", result.size );
-            return result; 
+            return collectionDatabase.listableDocuments( result );
 
         } catch( error ) {
 
@@ -486,8 +494,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
+            collectionDatabase.requireListAccess();
             if( !collectionDatabase.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
+                throw new Error( DatabasePermissionDeniedError );
             }
 
             let result = new Map<string,ReferenceHandle<DatabaseDocument>>();
@@ -510,7 +519,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        result.set(databaseDocument.path(), databaseDocument.referenceHandle() );
+                        if( databaseDocument.databaseAccess().allowList ) {
+                            result.set( databaseDocument.path(), databaseDocument.referenceHandle() );
+                        }
 
                     } catch (error) {
                         log.warn("Error reading document snapshot", error);
@@ -785,9 +796,10 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         database : Database<DatabaseDocument>, 
         properties : Map<string,string> ) : Promise<Map<string,DatabaseDocument>> {
 
-        log.traceIn( "documentsWithProperties()", database.path(), {properties} );
+        log.traceIn( "documentsWithProperties()", database.path(), [...properties.keys()] );
 
         try {
+            database.requireListAccess();
 
             const result = new Map<string,DatabaseDocument>();
 
@@ -821,7 +833,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        result.set( documentPath, databaseDocument);
+                        if( databaseDocument.databaseAccess().allowList ) {
+                            result.set( documentPath, databaseDocument);
+                        }
                         
                     } catch (error) {
                         log.warn("Error reading document snapshot", error);
@@ -961,6 +975,10 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
     databaseFactory() : DatabaseFactory {
         return this._databaseFactory!;
+    }
+
+    databaseAccessForPath( _databasePath: string ): DatabaseAccess | undefined {
+        return undefined;
     }
 
     setDatabaseFactory( databaseFactory : DatabaseFactory ) : void {

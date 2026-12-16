@@ -4,9 +4,9 @@ import { AbstractPersistentState } from "../base/abstractPersistentState";
 
 export default class LocalStoragePersistentState extends AbstractPersistentState {
 
-  constructor() {
+  constructor( sessionId: string ) {
 
-    super();
+    super( sessionId );
 
     this._localStorage = localStorage;
   }
@@ -63,4 +63,3 @@ export default class LocalStoragePersistentState extends AbstractPersistentState
   private readonly _localStorage : Storage;
 
 }
-

@@ -3,16 +3,19 @@ import { DatabaseService, DatabaseServiceName } from "../spec/databaseService";
 import { DatabaseFactory } from "../spec/databaseFactory";
 import { Entity } from "../../documents/spec/entity";
 import { DatabasePlatform } from "../defs/databasePlatform";
+import { SecurityService } from "@dao/security";
 
 export let log : Logger;
 
-export abstract class AbstractDatabaseService extends AbstractService implements DatabaseService  {
+export class GenericDatabaseService extends AbstractService implements DatabaseService  {
 
     constructor( 
         context : Context,
-        databaseFactories? : DatabaseFactory[] ) { 
+        databaseFactories?: DatabaseFactory[],
+        securityService?: SecurityService ) {
 
         super( context );
+        this.securityService = securityService;
 
         //log.traceIn( "constructor()");
 
@@ -131,7 +134,7 @@ export abstract class AbstractDatabaseService extends AbstractService implements
 
     async setCurrentEntity( entity? : Entity) : Promise<void> {
 
-        log.traceIn( "setCurrentEntity()", entity );
+        log.traceIn( "setCurrentEntity()", entity?.uri() );
 
         try {
             if( entity == null && this._currentEntity == null ) {
@@ -155,25 +158,9 @@ export abstract class AbstractDatabaseService extends AbstractService implements
                 throw new Error( "Current entity must have a valid document ID");
             }
 
-            if( entity != null &&  this._currentEntity != null  ) {
-
-                this._currentEntity = entity;
-
-                await this.updateCurrentEntityKeys();
-                log.traceOut( "setCurrentEntity()", "new current entity" );
-                return;
-            }
-
-            if( entity!.id.value()! !== this._currentEntity!.id.value() ) {
-
-                this._currentEntity = entity;
-
-                await this.updateCurrentEntityKeys();
-                log.traceOut( "setCurrentEntity()", "updated current entity" );
-                return;
-            }
-
-            log.traceOut( "setCurrentEntity()", "No change to current entity" );
+            this._currentEntity = entity;
+            await this.updateCurrentEntityKeys();
+            log.traceOut( "setCurrentEntity()", "updated current entity" );
 
         } catch (error) {
             log.warn("init()", "Error setting current entity", error);
@@ -265,13 +252,12 @@ export abstract class AbstractDatabaseService extends AbstractService implements
 
     readonly name = DatabaseServiceName;
 
+    readonly securityService?: SecurityService;
+
     isRunning = false;
 
     readonly _databaseFactories = new Map<string,DatabaseFactory>();
 
     private _currentEntity? : Entity;
 
-}
-
-export class GenericDatabaseService extends AbstractDatabaseService {
 }

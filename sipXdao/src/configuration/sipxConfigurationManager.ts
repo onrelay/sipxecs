@@ -5,7 +5,7 @@ import { SecurityConfigurationName } from "@dao/security";
 
 import databasesConfiguration from "../data/config/databases/databases.json";
 import securityConfiguration from "../data/config/security.json";
-import restConfiguration from "../data/config/databases/rest/rest.json";
+import restConfiguration from "../data/config/databases/rest/sipxRestApiMap.json";
 
 export class SipxConfigurationManager extends AbstractConfigurationManager {
 

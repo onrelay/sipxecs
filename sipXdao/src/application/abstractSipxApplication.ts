@@ -1,7 +1,7 @@
 import { AbstractApplication } from "@dao/common";
 import { CollectionDatabase, GenericDatabaseFactory, Group, Setting, User } from "@dao/database";
 import { AbstractSipxGroup } from "../database/base/abstractSipxGroup";
-import { AbstractSipxUser } from "../database/base/abstractSipxUser";
+import { SipxUserImpl } from "../database/base/sipxUserImpl";
 import { SipxSettingImpl } from "../database/impl/sipxSettingImpl";
 import { SipxGroupDocumentName } from "../database/spec/sipxGroup";
 import { SipxSettingDocumentName } from "../database/spec/sipxSetting";
@@ -14,7 +14,7 @@ export abstract class AbstractSipxApplication extends AbstractApplication {
 	async start(): Promise<void> {
 		await super.start();
 		GenericDatabaseFactory.registerDocument( SipxUserDocumentName,
-			( name, collection, uri ) => new AbstractSipxUser( name, collection as CollectionDatabase<User>, uri ) );
+			( _name, collection, uri ) => new SipxUserImpl( collection as CollectionDatabase<User>, uri ) );
 		GenericDatabaseFactory.registerDocument( SipxGroupDocumentName,
 			( _name, collection, uri ) => new AbstractSipxGroup( collection as CollectionDatabase<Group>, uri ) );
 		GenericDatabaseFactory.registerDocument( SipxSettingDocumentName,

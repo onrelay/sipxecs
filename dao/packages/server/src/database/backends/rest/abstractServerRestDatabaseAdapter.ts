@@ -1,119 +1,38 @@
 import { IncomingMessage, ServerResponse } from "node:http";
-import { DatabaseFilter, DatabaseManager, DatabaseRecord, HttpOperations, log } from "@dao/database";
-import { ConfigurationManager } from "@dao/configuration";
+import {
+    AuthenticatedEntity,
+    AuthenticationSessionId
+} from "@dao/authentication";
+import { DatabaseFilter, DatabasePlatform, DatabasePlatforms, DatabaseRecord, databaseServiceFactory, HttpOperations, log } from "@dao/database";
 import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
+import { RestRequestContext } from "../../../rest/restServer";
+import { ReadDocumentRecordAction } from "./readDocumentRecordAction";
+import { DocumentRecordsAction } from "./documentRecordsAction";
+import { CreateDocumentRecordAction } from "./createDocumentRecordAction";
+import { UpdateDocumentRecordAction } from "./updateDocumentRecordAction";
+import { DeleteDocumentRecordAction } from "./deleteDocumentRecordAction";
+import { RestDatabaseAuthenticationFilterAction } from "./restDatabaseAuthenticationFilterAction";
+import { RestDatabaseSessionFilterAction } from "./restDatabaseSessionFilterAction";
+import { RestDatabasePlatformFilterAction } from "./restDatabasePlatformFilterAction";
+import { RestDatabaseNameFilterAction } from "./restDatabaseNameFilterAction";
+import { RestDatabaseUriFilterAction } from "./restDatabaseUriFilterAction";
+import { RestDatabaseAccessFilterAction } from "./restDatabaseAccessFilterAction";
 
 export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter {
 
-    constructor( configurationManager: ConfigurationManager, databaseManager: DatabaseManager ) {
-        super( configurationManager );
-        this._databaseManager = databaseManager;
+    constructor(
+        serverSessionIdForClient: ( clientSessionId: string ) => AuthenticationSessionId | undefined,
+        authenticatedEntity: (
+            sessionId: AuthenticationSessionId
+        ) => Promise<AuthenticatedEntity | undefined>
+    ) {
+        super();
+        this.serverSessionIdForClient = serverSessionIdForClient;
+        this.authenticatedEntity = authenticatedEntity;
     }
 
-    async getOne( uri: string ): Promise<DatabaseRecord | undefined> {
-        log.traceIn( "getOne()", uri );
-
-        try {
-            const documentId = this._databaseManager.databaseFactory().documentId( uri );
-
-            if( documentId === "new" ) {
-                const collectionDatabase = this._databaseManager.databaseFactory().collectionFromUri( uri );
-
-                if( collectionDatabase != null ) {
-                    const newId = await this._databaseManager.newDocumentRecordId( collectionDatabase );
-                    const newUri = uri.replace( /\/new(\?|$)/, `/${newId}$1` );
-                    const newPath = this._databaseManager.databaseFactory().uriToPath( newUri )!;
-                    log.traceOut( "getOne()", uri, "new", newPath );
-                    return { path: newPath };
-                }
-            }
-
-            const record = await this._databaseManager.readDocumentRecord( uri );
-            log.traceOut( "getOne()", uri, record != null );
-            return record;
-        } catch( error ) {
-            log.warn( "getOne()", "Error retrieving database record", uri, error );
-            throw new Error( (error as Error).message );
-        }
-    }
-
-    async getMany( uri: string ): Promise<Map<string, DatabaseRecord>> {
-        log.traceIn( "getMany()", uri );
-
-        try {
-            const database = this._databaseManager.databaseFactory().databaseFromUri( uri );
-
-            if( database == null ) {
-                throw new Error( "Invalid database URI: " + uri );
-            }
-
-            const result = await this._databaseManager.documentRecords( database );
-            log.traceOut( "getMany()", uri, result.size );
-            return result;
-        } catch( error ) {
-            log.warn( "getMany()", "Error retrieving database records", uri, error );
-            throw new Error( (error as Error).message );
-        }
-    }
-
-    async postQuery(
-        uri: string,
-        databaseFilters: DatabaseFilter[] = []
-    ): Promise<Map<string, DatabaseRecord>> {
-        log.traceIn( "postQuery()", uri, databaseFilters );
-
-        try {
-            const database = this._databaseManager.databaseFactory().databaseFromUri( uri );
-
-            if( database == null ) {
-                throw new Error( "Invalid database URI: " + uri );
-            }
-
-            const result = await this._databaseManager.documentRecords( database, databaseFilters );
-            log.traceOut( "postQuery()", uri, result.size );
-            return result;
-        } catch( error ) {
-            log.warn( "postQuery()", "Error querying database records", uri, databaseFilters, error );
-            throw new Error( (error as Error).message );
-        }
-    }
-
-    async post( uri: string, databaseRecord: DatabaseRecord ): Promise<DatabaseRecord> {
-        log.traceIn( "post()", uri );
-
-        try {
-            const existing = await this._databaseManager.readDocumentRecord( uri );
-
-            if( existing != null ) {
-                await this._databaseManager.updateDocumentRecord( uri, databaseRecord );
-            }
-            else {
-                await this._databaseManager.createDocumentRecord( uri, databaseRecord );
-            }
-
-            const result = await this._databaseManager.readDocumentRecord( uri ) ?? databaseRecord;
-            log.traceOut( "post()", uri );
-            return result;
-        } catch( error ) {
-            log.warn( "post()", "Error posting database record", uri, error );
-            throw new Error( (error as Error).message );
-        }
-    }
-
-    async delete( uri: string ): Promise<boolean> {
-        log.traceIn( "delete()", uri );
-
-        try {
-            const result = await this._databaseManager.deleteDocumentRecord( uri );
-            log.traceOut( "delete()", uri, result );
-            return result;
-        } catch( error ) {
-            log.warn( "delete()", "Error deleting database record", uri, error );
-            throw new Error( (error as Error).message );
-        }
-    }
-
-    async handleRequest( request: IncomingMessage, response: ServerResponse ): Promise<void> {
+    async handleRequest( requestContext: RestRequestContext ): Promise<void> {
+        const { request, response } = requestContext;
         const uri = request.url;
 
         if( uri == null ) {
@@ -125,28 +44,101 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
         log.traceIn( "handleRequest()", request.method, uri );
 
         try {
-            const isDocument = this._databaseManager.databaseFactory().isUriDocument( uri );
+            const accessFilter = new RestDatabaseAccessFilterAction( requestContext );
+            const filters = [
+                new RestDatabaseSessionFilterAction( requestContext, this.serverSessionIdForClient ),
+                new RestDatabaseAuthenticationFilterAction( requestContext, this.authenticatedEntity ),
+                new RestDatabasePlatformFilterAction( requestContext ),
+                new RestDatabaseNameFilterAction( requestContext ),
+                new RestDatabaseUriFilterAction( requestContext ),
+                accessFilter
+            ];
+            for( const filter of filters ) {
+                if( !await filter.execute() ) {
+                    response.statusCode = 403;
+                    response.end();
+                    return;
+                }
+            }
+
+            if( requestContext.sessionId == null ) {
+                response.statusCode = 403;
+                response.end();
+                return;
+            }
+            const { databasePlatform, databaseName, isDocument } = this.databaseRequest( uri );
             let result: DatabaseRecord | DatabaseRecord[] | Map<string, DatabaseRecord> | boolean | undefined;
 
             if( request.method === HttpOperations.Get ) {
-                result = isDocument
-                    ? await this.getOne( uri )
-                    : await this.getMany( uri );
+                if( isDocument ) {
+                    const action = new ReadDocumentRecordAction( {
+                        sessionId: requestContext.sessionId,
+                        databasePlatform,
+                        databaseName,
+                        uri
+                    } );
+                    result = await action.execute();
+                } else {
+                    const action = new DocumentRecordsAction( {
+                        sessionId: requestContext.sessionId,
+                        databasePlatform,
+                        databaseName,
+                        uri
+                    } );
+                    result = await action.execute();
+                }
+            }
+            else if( request.method === HttpOperations.Put && isDocument ) {
+                const requestBody = await this.readRequestBody( request );
+                const action = new CreateDocumentRecordAction( {
+                    sessionId: requestContext.sessionId,
+                    databasePlatform,
+                    databaseName,
+                    uri,
+                    documentRecord: requestBody as DatabaseRecord
+                } );
+                result = await action.execute();
             }
             else if( request.method === HttpOperations.Post ) {
                 const requestBody = await this.readRequestBody( request );
 
-                result = isDocument
-                    ? await this.post( uri, requestBody as DatabaseRecord )
-                    : await this.postQuery( uri, requestBody as DatabaseFilter[] );
+                if( isDocument ) {
+                    const action = new UpdateDocumentRecordAction( {
+                        sessionId: requestContext.sessionId,
+                        databasePlatform,
+                        databaseName,
+                        uri,
+                        documentRecord: requestBody as DatabaseRecord
+                    } );
+                    result = await action.execute();
+                } else {
+                    const action = new DocumentRecordsAction( {
+                        sessionId: requestContext.sessionId,
+                        databasePlatform,
+                        databaseName,
+                        uri,
+                        databaseFilters: requestBody as DatabaseFilter[]
+                    } );
+                    result = await action.execute();
+                }
             }
             else if( request.method === HttpOperations.Delete ) {
-                result = await this.delete( uri );
+                const action = new DeleteDocumentRecordAction( {
+                    sessionId: requestContext.sessionId,
+                    databasePlatform,
+                    databaseName,
+                    uri
+                } );
+                result = await action.execute();
             }
             else {
                 response.statusCode = 501;
                 response.end( "REST method is not implemented" );
                 return;
+            }
+
+            if( result instanceof Map ) {
+                result = accessFilter.filterRecords( result );
             }
 
             if( result == null || result === false ) {
@@ -168,7 +160,8 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
             log.traceOut( "handleRequest()", request.method, uri );
         } catch( error ) {
             log.warn( "handleRequest()", "Error handling REST request", request.method, uri, error );
-            response.statusCode = 500;
+            response.statusCode = requestContext.sessionId != null &&
+                databaseServiceFactory.get( requestContext.sessionId ) == null ? 403 : 500;
             response.end( (error as Error).message );
         }
     }
@@ -190,5 +183,35 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
         } );
     }
 
-    private readonly _databaseManager: DatabaseManager;
+    private databaseRequest( uri: string ): {
+        databasePlatform: DatabasePlatform;
+        databaseName: string;
+        isDocument: boolean;
+    } {
+        const pathElements = new URL( uri, "http://localhost" ).pathname
+            .split( "/" )
+            .filter( pathElement => pathElement.length > 0 );
+        const databasePlatform = pathElements[0];
+        const databaseName = pathElements[1];
+        if( databasePlatform == null ||
+            !Object.values( DatabasePlatforms ).includes( databasePlatform as DatabasePlatform ) ||
+            databaseName == null ||
+            databaseName.length === 0 ) {
+            throw new Error( "Invalid database URI: " + uri );
+        }
+
+        const databasePathElements = pathElements.slice( 2 );
+        return {
+            databasePlatform: databasePlatform as DatabasePlatform,
+            databaseName,
+            isDocument: databasePathElements.length > 0 && databasePathElements.length % 2 === 0
+        };
+    }
+
+    private readonly serverSessionIdForClient: (
+        clientSessionId: string
+    ) => AuthenticationSessionId | undefined;
+    private readonly authenticatedEntity: (
+        sessionId: AuthenticationSessionId
+    ) => Promise<AuthenticatedEntity | undefined>;
 }

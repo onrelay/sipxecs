@@ -1,5 +1,7 @@
 import { DatabaseAccessType, DatabaseOperationTypes } from "../defs/databaseOperationType";
 
+export const DatabasePermissionDeniedError = "permissionDenied";
+
 export class DatabaseAccess {
 
     constructor( allowList : boolean, allowCreate : boolean, allowRead : boolean, allowUpdate : boolean, allowDelete : boolean ) {

@@ -1,4 +1,4 @@
-import { AuthorizationType, authorizationTypeImplies } from "../defs/authorizationType";
+import { AuthorizationType, AuthorizationTypes } from "../defs/authorizationType";
 import { AuthorizationManager } from "../spec/authorizationManager";
 import { Authorization } from "../types/authorization";
 
@@ -19,9 +19,25 @@ export class GenericAuthorizationManager implements AuthorizationManager {
 
     authorizes( authorizationType : AuthorizationType, namespace : string, key? : string ) : boolean {
 
-        return this.matchesNamespace( namespace ) &&
-            authorizationTypeImplies( this.authorization.authorizationType, authorizationType ) &&
-            this.matchesKey( key );
+        if( !this.matchesNamespace( namespace ) || !this.matchesKey( key ) ) {
+            return false;
+        }
+
+        if( this.authorization.authorizationType === authorizationType ) {
+            return true;
+        }
+
+        if( this.authorization.authorizationType !== AuthorizationTypes.Write ) {
+            return false;
+        }
+
+        if( authorizationType === AuthorizationTypes.Create ||
+            authorizationType === AuthorizationTypes.Update ||
+            authorizationType === AuthorizationTypes.Delete ) {
+            return true;
+        }
+
+        return false;
     }
 
     // A parent namespace also authorizes its nested namespaces, so "A" covers "A:B".

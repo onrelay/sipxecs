@@ -10,6 +10,9 @@ export interface Database<DerivedDocument extends DatabaseDocument>  extends Abs
 
     path() : string;
 
+    /** Colon-separated path identifying this collection or collection group. */
+    namespace() : string;
+
     uri() : string;
 
     newDocument( documentPath?: string ): DerivedDocument,
@@ -22,7 +25,9 @@ export interface Database<DerivedDocument extends DatabaseDocument>  extends Abs
 
     databaseAccess() : DatabaseAccess;
 
-    setDatabaseAccess( databaseAccess : DatabaseAccess ) : void;
+    requireListAccess() : void;
+
+    listableDocuments( documents: Map<string,DerivedDocument> ) : Map<string,DerivedDocument>;
 
     owner() : DatabaseDocument | undefined;
 

@@ -1,13 +1,18 @@
 import { Context } from "@dao/common";
 import { AbstractClientRestDatabaseAdapter, ClientRestDatabaseManager } from "@dao/client";
-import { AbstractDatabaseService, DatabasePlatforms, GenericDatabaseFactory } from "@dao/database";
+import { DatabasePlatforms, GenericDatabaseFactory, GenericDatabaseService } from "@dao/database";
+import { SecurityService } from "@dao/security";
 import { sipxRestDatabaseName } from "../../database/backends/rest/sipxRestDatabaseManager";
 
-export class SipxClientDatabaseService extends AbstractDatabaseService {
+export class SipxClientDatabaseService extends GenericDatabaseService {
 
-    constructor( context: Context, private readonly serverUrl: string ) {
+    constructor(
+        context: Context,
+        private readonly serverUrl: string,
+        securityService: SecurityService
+    ) {
 
-        super( context );
+        super( context, undefined, securityService );
     }
 
     protected async onStart(): Promise<void> {
@@ -23,7 +28,8 @@ export class SipxClientDatabaseService extends AbstractDatabaseService {
                     clientEncryption: false,
                     useArchive: false,
                     transport: new AbstractClientRestDatabaseAdapter( this.serverUrl )
-                } )
+                } ),
+                this
             )
         );
     }

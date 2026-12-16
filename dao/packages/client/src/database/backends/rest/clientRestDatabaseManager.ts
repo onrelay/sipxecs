@@ -131,7 +131,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
 
         try {
 
-            await this._transport.post( uri, documentRecord );
+            await this._transport.put( uri, documentRecord );
 
             log.traceOut( "createDocumentRecord()", uri );
 
@@ -263,4 +263,3 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
     private readonly _transport: AbstractClientRestDatabaseAdapter;
 
 }
-

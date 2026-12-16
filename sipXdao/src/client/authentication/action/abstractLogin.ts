@@ -5,8 +5,8 @@ export abstract class AbstractLogin extends AbstractStateMachine {
 
     abstract login( credentials: AuthenticationCredentials ): Promise<void>;
 
-    static async create(): Promise<AbstractLogin> {
-        const service = authenticationServiceFactory?.get();
+    static async create( sessionId: string ): Promise<AbstractLogin> {
+        const service = authenticationServiceFactory?.get( sessionId );
         if( service == null ) {
             throw new Error( "Authentication service is not available" );
         }
@@ -15,11 +15,11 @@ export abstract class AbstractLogin extends AbstractStateMachine {
         switch( await service.authenticationMethod() ) {
             case AuthenticationMethods.Basic: {
                 const { BasicLogin } = await import( "./basicLogin" );
-                return new BasicLogin( maxRetries );
+                return new BasicLogin( maxRetries, sessionId );
             }
             case AuthenticationMethods.MagicLink: {
                 const { MagicLinkLogin } = await import( "./magicLinkLogin" );
-                return new MagicLinkLogin( maxRetries );
+                return new MagicLinkLogin( maxRetries, sessionId );
             }
             default:
                 throw new Error( "No client login flow is implemented for the configured authentication method" );
@@ -108,9 +108,10 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     private static FinishState = class extends AbstractState {
     }
 
-    protected constructor( maxRetries: number ) {
+    protected constructor( maxRetries: number, sessionId: string ) {
         super( { name: "login" } );
         this._maxRetries = maxRetries;
+        this._sessionId = sessionId;
         this.startState = new AbstractLogin.StartState( { name: "Start", stateMachine: this } );
         this.finishState = new AbstractLogin.FinishState( { name: "Finish", stateMachine: this } );
         this.authenticatingState = new AbstractLogin.AuthenticatingState( { name: "Authenticating", stateMachine: this } );
@@ -127,7 +128,7 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     }
 
     protected async beginConfigured( expectedMethod: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<void> {
-        const service = authenticationServiceFactory?.get();
+        const service = authenticationServiceFactory?.get( this._sessionId );
         if( service == null ) {
             throw new Error( "Authentication service is not available" );
         }
@@ -141,13 +142,20 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     }
 
     protected async callService( method: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<void> {
+        let notified = false;
         try {
-            const service = authenticationServiceFactory?.get();
+            const service = authenticationServiceFactory?.get( this._sessionId );
             if( service == null ) {
                 throw new Error( "Authentication service is not available" );
             }
-            await service.login( method, credentials, this.onNotify );
+            await service.login( method, credentials, async entity => {
+                notified = true;
+                await this.onNotify( entity );
+            }, this._sessionId );
         } catch( error ) {
+            if( notified ) {
+                throw error;
+            }
             await this.fail( error instanceof Error ? error : new Error( "Authentication failed" ) );
         }
     }
@@ -188,6 +196,7 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     }
 
     private readonly _maxRetries: number;
+    private readonly _sessionId: string;
     private _failedAttempts = 0;
 
     protected readonly startState: AbstractState;

@@ -1,8 +1,8 @@
-import { AbstractObservable, Monitor, Observable, Observation } from "@dao/common";
+import { AbstractObservable, AllSessions, Monitor, Observable, Observation } from "@dao/common";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { Database } from "../spec/database";
 import { Template } from "../../documents/spec/template";
-import { DatabaseAccess } from "../impl/databaseAccess";
+import { DatabaseAccess, DatabasePermissionDeniedError } from "../impl/databaseAccess";
 import { ReferenceHandle } from "../impl/referenceHandle";
 import { TemplatedDocument } from "../spec/templatedDocument";
 import { databaseServiceFactory } from "../impl/databaseServiceFactory";
@@ -14,6 +14,16 @@ import { DatabaseManager } from "../spec/databaseManager";
 
 export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument> 
     extends AbstractObservable implements Database<DerivedDocument> {
+
+    requireListAccess(): void {
+        if( !this.databaseAccess().allowList ) {
+            throw new Error( DatabasePermissionDeniedError );
+        }
+    }
+
+    listableDocuments( documents: Map<string, DerivedDocument> ): Map<string, DerivedDocument> {
+        return new Map( Array.from( documents.entries() ).filter( ([, document]) => document.databaseAccess().allowList ) );
+    }
 
     constructor(
         databaseManager : DatabaseManager,
@@ -138,28 +148,30 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
         return this.databaseManager.databaseFactory().uriToPath( uri )!;
     }
 
-    databaseAccess() : DatabaseAccess {
+    namespace() : string {
+        return this.path().replaceAll( "/", NamespaceSeparator );
+    }
 
-        if( this._databaseAccess != null ) {
-            return this._databaseAccess;
+    databaseAccess() : DatabaseAccess {
+        const path = this.path()!;
+        const accessOverride = this.databaseManager.databaseAccessForPath( path );
+        if( accessOverride != null ) {
+            return accessOverride;
         }
 
-        const namespace = this.path()!.replaceAll( "/", NamespaceSeparator );
+        const namespace = path.replaceAll( "/", NamespaceSeparator );
+        const authorizationService = authorizationServiceFactory.get()!;
         
         const databaseAccess = new DatabaseAccess(
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.List, namespace ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Create, namespace ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Read, namespace ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Update, namespace ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Delete, namespace )
+            authorizationService.isAuthorized( AuthorizationTypes.List, namespace ),
+            authorizationService.isAuthorized( AuthorizationTypes.Create, namespace ),
+            authorizationService.isAuthorized( AuthorizationTypes.Read, namespace ),
+            authorizationService.isAuthorized( AuthorizationTypes.Update, namespace ),
+            authorizationService.isAuthorized( AuthorizationTypes.Delete, namespace )
             );
             
         //log.traceInOut( "databaseAccess()", {databaseAccess} )
         return databaseAccess;
-    }
-
-    setDatabaseAccess( databaseAccess : DatabaseAccess ) {
-        this._databaseAccess = databaseAccess;
     }
 
     abstract newDocument( documentPath?: string ): DerivedDocument;
@@ -178,8 +190,6 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
     
     readonly databaseType : DatabaseType;
     
-    private _databaseAccess? : DatabaseAccess;
-
     private readonly _owner? : DatabaseDocument;
 
     private readonly _template?: Template<TemplatedDocument>;

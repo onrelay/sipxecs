@@ -103,10 +103,6 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
     async newDocumentRecordId( collectionDatabase : CollectionDatabase<DatabaseDocument> ): Promise<string> {
        
         try {
-            if( !collectionDatabase.databaseAccess().allowCreate) {
-                throw new Error( "permissionDenied" );
-            }
-
             const documentId = new ObjectId().toString();
 
             //log.traceOut( "("+collectionDatabase.collectionName()+")", "newDocumentRecordId()", {documentId});
@@ -220,12 +216,12 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             const bsonDocument = this.includeUri( uri, documentRecord );
 
-            const result = await this._db!.collection( collectionName ).updateOne(
+            const result = await this._db!.collection( collectionName ).replaceOne(
                 { _id: new ObjectId(id) }, 
                 bsonDocument
             );
 
-            if( id !== result?.upsertedId?.toString() ) {
+            if( result.matchedCount !== 1 ) {
                 throw new Error( "Failed to update document record with result: " + result );
             }
 
@@ -275,10 +271,6 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "("+database.collectionName()+")", "documentRecords()");
 
         try {
-
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
-            }
 
             let result = new Map<string,DatabaseRecord>;
 
@@ -840,6 +832,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
             }
 
             const documentRecord = bsonDocument as DatabaseRecord;
+            documentRecord.path = this.databaseFactory().uriToPath( uri );
 
             log.traceOut( "stripUri()", documentRecord );
             return [uri, documentRecord];

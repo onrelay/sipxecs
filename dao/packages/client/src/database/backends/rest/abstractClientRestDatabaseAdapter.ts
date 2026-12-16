@@ -11,7 +11,7 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
         log.traceIn( "getOne()", uri );
 
         try {
-            const response = await fetch( this.url( uri ) );
+            const response = await fetch( this.url( uri ), { credentials: "include" } );
 
             if( response.status === 404 ) {
                 log.traceOut( "getOne()", uri, "not found" );
@@ -19,7 +19,7 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
             }
 
             if( !response.ok ) {
-                throw new Error( `REST GET one failed: ${response.status} ${response.statusText}` );
+                throw new Error( "REST GET one failed: " + response.status + " " + response.statusText );
             }
 
             const record = await response.json() as DatabaseRecord;
@@ -35,10 +35,10 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
         log.traceIn( "getMany()", uri );
 
         try {
-            const response = await fetch( this.url( uri ) );
+            const response = await fetch( this.url( uri ), { credentials: "include" } );
 
             if( !response.ok ) {
-                throw new Error( `REST GET many failed: ${response.status} ${response.statusText}` );
+                throw new Error( "REST GET many failed: " + response.status + " " + response.statusText );
             }
 
             const payload = await response.json() as DatabaseRecord[] | Record<string, DatabaseRecord>;
@@ -64,17 +64,18 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
     }
 
     async postQuery( uri: string, databaseFilters: DatabaseFilter[] = [] ): Promise<Map<string, DatabaseRecord>> {
-        log.traceIn( "postQuery()", uri, databaseFilters );
+        log.traceIn( "postQuery()", uri );
 
         try {
             const response = await fetch( this.url( uri ), {
                 method: HttpOperations.Post,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify( databaseFilters )
+                body: JSON.stringify( databaseFilters ),
+                credentials: "include"
             } );
 
             if( !response.ok ) {
-                throw new Error( `REST POST query failed: ${response.status} ${response.statusText}` );
+                throw new Error( "REST POST query failed: " + response.status + " " + response.statusText );
             }
 
             const payload = await response.json() as DatabaseRecord[] | Record<string, DatabaseRecord>;
@@ -98,30 +99,39 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
             log.traceOut( "postQuery()", uri, result.size );
             return result;
         } catch( error ) {
-            log.warn( "postQuery()", "Error querying database records", uri, databaseFilters, error );
+            log.warn( "postQuery()", "Error querying database records", uri, error );
             throw new Error( (error as Error).message );
         }
     }
 
     async post( uri: string, databaseRecord: DatabaseRecord ): Promise<DatabaseRecord> {
-        log.traceIn( "post()", uri );
+        return this.write( uri, databaseRecord, HttpOperations.Post );
+    }
+
+    async put( uri: string, databaseRecord: DatabaseRecord ): Promise<DatabaseRecord> {
+        return this.write( uri, databaseRecord, HttpOperations.Put );
+    }
+
+    private async write( uri: string, databaseRecord: DatabaseRecord, method: typeof HttpOperations.Post | typeof HttpOperations.Put ): Promise<DatabaseRecord> {
+        log.traceIn( "write()", method, uri );
 
         try {
             const response = await fetch( this.url( uri ), {
-                method: HttpOperations.Post,
+                method,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify( databaseRecord )
+                body: JSON.stringify( databaseRecord ),
+                credentials: "include"
             } );
 
             if( !response.ok ) {
-                throw new Error( `REST POST failed: ${response.status} ${response.statusText}` );
+                throw new Error( "REST " + method + " failed: " + response.status + " " + response.statusText );
             }
 
             const result = await response.json() as DatabaseRecord;
-            log.traceOut( "post()", uri );
+            log.traceOut( "write()", method, uri );
             return result;
         } catch( error ) {
-            log.warn( "post()", "Error posting database record", uri, error );
+            log.warn( "write()", "Error writing database record", method, uri, error );
             throw new Error( (error as Error).message );
         }
     }
@@ -130,7 +140,10 @@ export class AbstractClientRestDatabaseAdapter extends AbstractClientRestAdapter
         log.traceIn( "delete()", uri );
 
         try {
-            const response = await fetch( this.url( uri ), { method: HttpOperations.Delete } );
+            const response = await fetch( this.url( uri ), { method: HttpOperations.Delete, credentials: "include" } );
+            if( !response.ok && response.status !== 404 ) {
+                throw new Error( "REST DELETE failed: " + response.status + " " + response.statusText );
+            }
             const deleted = response.ok;
             log.traceOut( "delete()", uri, deleted );
             return deleted;

@@ -50,7 +50,7 @@ export class SymmetricCipherImpl implements SymmetricCipher {
 
         //log.traceIn( "newInitializationVector()")
         try {
-            const initializationVectorLength = configurationServiceFactory!.get().config(
+            const initializationVectorLength = configurationServiceFactory.get()!.config(
                 SecurityConfigurationName, "initializationVectorLength")!;
 
             let initializationVector = "";
@@ -79,10 +79,10 @@ export class SymmetricCipherImpl implements SymmetricCipher {
                 return undefined;
             }
 
-            const algorithm = configurationServiceFactory!.get().config(
+            const algorithm = configurationServiceFactory.get()!.config(
                 SecurityConfigurationName, "algorithm")!;
 
-            const encoding = configurationServiceFactory!.get().config(
+            const encoding = configurationServiceFactory.get()!.config(
                 SecurityConfigurationName, "encoding")!; 
 
             const iv = this.newInitializationVector();
@@ -121,10 +121,10 @@ export class SymmetricCipherImpl implements SymmetricCipher {
                 return undefined;
             }
 
-            const algorithm = configurationServiceFactory!.get().config(
+            const algorithm = configurationServiceFactory.get()!.config(
                 SecurityConfigurationName, "algorithm")!;
 
-            const encoding = configurationServiceFactory!.get().config(
+            const encoding = configurationServiceFactory.get()!.config(
                 SecurityConfigurationName, "encoding")!;
 
             const encryptedData = JSON.parse( encryptedJson ) as EncryptedRecord;
@@ -241,4 +241,3 @@ export class SymmetricCipherImpl implements SymmetricCipher {
 
     private _encryptKeyValue? : string;
 }
-

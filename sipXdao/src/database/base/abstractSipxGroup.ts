@@ -27,12 +27,12 @@ export class AbstractSipxGroup extends GenericDatabaseDocument implements SipxGr
         const id = this.id.value() ?? "";
         const name = this.name.value() ?? "";
 
-        return `<group><id>${id}</id><name>${name}</name></group>`;
+        return "<group><id>" + id + "</id><name>" + name + "</name></group>";
     }
 
     private extractXmlTag( xml: string, tag: string ): string | undefined {
 
-        const match = xml.match( new RegExp( `<${tag}>(.*?)</${tag}>`, "s" ) );
+        const match = xml.match( new RegExp( "<" + tag + ">(.*?)</" + tag + ">", "s" ) );
         return match ? match[1].trim() : undefined;
     }
 }

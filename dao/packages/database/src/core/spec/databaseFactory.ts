@@ -10,6 +10,7 @@ import { TemplatedProperties } from "./templatedProperties";
 import { DatabaseManager } from "./databaseManager";
 import { TemplatedDocument } from "./templatedDocument";
 import { DatabasePlatform } from "../defs/databasePlatform";
+import { DatabaseService } from "./databaseService";
 
 export const CollectionsConfigurationName = "collections";
 export const DocumentsConfigurationName = "documents";
@@ -118,6 +119,8 @@ export interface DatabaseFactory {
     readonly databasePlatform : DatabasePlatform;
 
     readonly databaseName : string;
+
+    readonly databaseService: DatabaseService;
 
     readonly databaseManager : DatabaseManager;
 }

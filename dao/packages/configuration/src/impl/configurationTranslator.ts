@@ -56,7 +56,7 @@ export class ConfigurationTranslator extends AbstractTranslator {
         language? : Language } ) : void {
 
         try {            
-            configurationServiceFactory!.get().load( 
+            configurationServiceFactory.get()!.load(
                 params.namespace!, 
                 params.translations!,
                 params.language );
@@ -91,7 +91,7 @@ export class ConfigurationTranslator extends AbstractTranslator {
             const language = this.useLanguage( params?.language );
 
             const translation = 
-                configurationServiceFactory!.get().config( namespace, key, language );
+                configurationServiceFactory.get()!.config( namespace, key, language );
 
             if( translation != null && typeof translation == "string" ) {
                 return translation;

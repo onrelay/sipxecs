@@ -1,12 +1,15 @@
-import { AbstractService, Context, Environments, Logger, LoggerFactory, Monitor, Observation } from "@dao/common";
+import { AbstractService, Context, Environments, Logger, LoggerFactory, Monitor, Observation, Observations } from "@dao/common";
 import { AuthorizationManager, authorizationServiceFactory, GenericAuthorizationManager } from "@dao/authorization";
 import { AuthenticationService, AuthenticationServiceName } from "../spec/authenticationService";
 import { AuthenticatedEntity } from "../types/authenticatedEntity";
 import { AuthenticationCredentials } from "../types/authenticationCredentials";
 import { AuthenticationMethod, AuthenticationMethods } from "../defs/authenticationMethod";
+import { AuthenticationSessionId } from "../types/entitySession";
 import { AuthenticationConfigurationName, AuthenticationMethodConfigurationKey, AuthenticationMaxRetriesConfigurationKey } from "../spec/authenticationService";
 
 export let log : Logger;
+
+export const DefaultMaxRetries = 3;
 
 export abstract class AbstractAuthenticationService extends AbstractService implements AuthenticationService {
 
@@ -29,7 +32,7 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
     }
 
     protected async onStop() : Promise<void> {
-        this.setAuthenticatedEntity( undefined );
+        await this.setAuthenticatedEntity( undefined );
     }
 
     async authenticationMethod() : Promise<AuthenticationMethod> {
@@ -51,7 +54,7 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
             const maxRetries = this.context.configuration.config(
                 AuthenticationConfigurationName,
                 AuthenticationMaxRetriesConfigurationKey
-            ) ?? 3;
+            ) ?? DefaultMaxRetries;
 
             if( typeof maxRetries !== "number" || !Number.isSafeInteger( maxRetries ) || maxRetries < 0 ) {
                 throw new Error( "Invalid configured maximum authentication retries" );
@@ -70,9 +73,18 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
         return this._authenticatedEntity;
     }
 
-    protected setAuthenticatedEntity( authenticatedEntity?: AuthenticatedEntity ) : void {
-        this._authenticatedEntity = authenticatedEntity;
-        this.updateAuthorizations();
+    protected async setAuthenticatedEntity( authenticatedEntity?: AuthenticatedEntity ) : Promise<void> {
+        log.traceIn( "setAuthenticatedEntity()" );
+        try {
+            this._authenticatedEntity = authenticatedEntity;
+            this.updateAuthorizations();
+            await this.notify( Observations.Update, undefined, authenticatedEntity );
+        } catch( error ) {
+            log.warn( "Error updating authenticated entity", error );
+            throw error;
+        } finally {
+            log.traceOut( "setAuthenticatedEntity()" );
+        }
     }
 
 
@@ -89,14 +101,15 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
             }
         }
 
-        authorizationServiceFactory?.get().updateAuthorizationManagers( 
+        authorizationServiceFactory.get()?.updateAuthorizationManagers(
             authorizationManagers );
     }
 
     abstract login(
         _authenticationMethod : AuthenticationMethod,
         _authenticationCredentials : AuthenticationCredentials,
-        _onNotify : ( authenticatedEntity? : AuthenticatedEntity ) => Promise<void>
+        _onNotify : ( authenticatedEntity? : AuthenticatedEntity, sessionId? : AuthenticationSessionId ) => Promise<void>,
+        _clientSessionId: string
     ) : Promise<void>;
 
     abstract logout() : Promise<void>;

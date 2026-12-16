@@ -1,0 +1,61 @@
+import { AbstractState } from "@dao/common";
+import { DatabaseFilter, DatabaseRecord, log } from "@dao/database";
+import {
+    AbstractDocumentRecordAction,
+    DocumentRecordActionParameters
+} from "./abstractDocumentRecordAction";
+
+export class DocumentRecordsAction extends AbstractDocumentRecordAction<Map<string, DatabaseRecord>> {
+
+    private static StartState = class extends AbstractState {
+        constructor( action: DocumentRecordsAction ) {
+            super( { name: "Start", stateMachine: action } );
+            this.action = action;
+        }
+
+        protected override async onEnter(): Promise<void> {
+            await super.onEnter();
+            const { action } = this;
+            log.traceIn( "DocumentRecordsAction.StartState.onEnter()", action.sessionId, action.uri );
+
+            try {
+                await action.initializeDatabaseServices();
+                const databaseManager = action.databaseManager;
+                const database = databaseManager.databaseFactory().databaseFromUri( action.uri );
+                if( database == null ) {
+                    throw new Error( "Invalid database URI: " + action.uri );
+                }
+
+                action.documentRecords = await databaseManager.documentRecords(
+                    database,
+                    action.databaseFilters
+                );
+                await action.finish();
+            } catch( error ) {
+                await action.finish( error as Error );
+            } finally {
+                log.traceOut( "DocumentRecordsAction.StartState.onEnter()", action.uri );
+            }
+        }
+
+        private readonly action: DocumentRecordsAction;
+    }
+
+    constructor( params: DocumentRecordActionParameters & {
+        databaseFilters?: DatabaseFilter[];
+    } ) {
+        super( "documentRecordsAction", params );
+        this.databaseFilters = params.databaseFilters;
+        this.startState = new DocumentRecordsAction.StartState( this );
+    }
+
+    result(): Map<string, DatabaseRecord> {
+        return this.documentRecords;
+    }
+
+    readonly databaseFilters?: DatabaseFilter[];
+
+    protected readonly startState: AbstractState;
+
+    private documentRecords = new Map<string, DatabaseRecord>();
+}

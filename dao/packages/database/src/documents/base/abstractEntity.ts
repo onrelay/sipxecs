@@ -5,7 +5,7 @@ import { log } from "../../core/impl/genericDatabaseService";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
 import { Key, KeysCollectionName } from "../spec/key";
 import { CollectionPropertyImpl } from "../../properties/impl/collectionPropertyImpl";
-import { KeyFormats, KeyStatuses, KeyTypes, securityServiceFactory } from "@dao/security";
+import { KeyFormats, KeyStatuses, KeyTypes } from "@dao/security";
 import { TextProperty } from "../../properties/spec/textProperty";
 import { TextPropertyImpl } from "../../properties/impl/textPropertyImpl";
 import { Entity } from "../spec/entity";
@@ -60,14 +60,14 @@ export abstract class AbstractEntity extends GenericDatabaseDocument implements 
 
                 entitySecret.keyStatus.setValue( KeyStatuses.Requested );
 
-                entitySecret.keyVault.setValue( securityServiceFactory!.get().keyManager?.keyVault );
+                entitySecret.keyVault.setValue( this.databaseFactory().databaseService.securityService?.keyManager?.keyVault );
             }
 
             switch( entitySecret.keyStatus.value() )
             {
                 case KeyStatuses.Requested:
                 {
-                    const symmetricKey = await securityServiceFactory!.get().keyManager?.createSymmetricKey( 
+                    const symmetricKey = await this.databaseFactory().databaseService.securityService?.keyManager?.createSymmetricKey(
                         this.authId.value()!, 
                         entitySecret.secretKey.value(),
                         this.title.value() == null ? undefined : 
@@ -97,11 +97,11 @@ export abstract class AbstractEntity extends GenericDatabaseDocument implements 
 
                 case KeyStatuses.Enabled:
                 {
-                    const symmetricKey = await securityServiceFactory!.get().keyManager?.symmetricKey( this.authId.value()! );
+                    const symmetricKey = await this.databaseFactory().databaseService.securityService?.keyManager?.symmetricKey( this.authId.value()! );
     
                     if( symmetricKey != null && symmetricKey.status !== KeyStatuses.Enabled ) {
     
-                        securityServiceFactory!.get().keyManager!.enableSymmetricKey( this.authId.value()! );
+                        this.databaseFactory().databaseService.securityService!.keyManager!.enableSymmetricKey( this.authId.value()! );
 
                         changed = true;
                     }
@@ -110,11 +110,11 @@ export abstract class AbstractEntity extends GenericDatabaseDocument implements 
 
                 case KeyStatuses.Disabled:
                 {
-                    const symmetricKey = await securityServiceFactory!.get().keyManager?.symmetricKey( this.authId.value()! );
+                    const symmetricKey = await this.databaseFactory().databaseService.securityService?.keyManager?.symmetricKey( this.authId.value()! );
     
                     if( symmetricKey != null && symmetricKey.status !== KeyStatuses.Disabled ) {
     
-                        securityServiceFactory!.get().keyManager!.disableSymmetricKey( this.authId.value()! );
+                        this.databaseFactory().databaseService.securityService!.keyManager!.disableSymmetricKey( this.authId.value()! );
 
                         changed = true;
                     }
@@ -161,11 +161,11 @@ export abstract class AbstractEntity extends GenericDatabaseDocument implements 
             {
                 case KeyStatuses.Enabled:
                 {
-                    const symmetricKey = await securityServiceFactory!.get().keyManager?.symmetricKey( this.id.value()! );
+                    const symmetricKey = await this.databaseFactory().databaseService.securityService?.keyManager?.symmetricKey( this.id.value()! );
         
                     if( symmetricKey != null && symmetricKey.status !== KeyStatuses.Disabled  ) {
     
-                        securityServiceFactory!.get().keyManager!.disableSymmetricKey( this.id.value()! );
+                        this.databaseFactory().databaseService.securityService!.keyManager!.disableSymmetricKey( this.id.value()! );
                         changed = true;
                     }
                     break;

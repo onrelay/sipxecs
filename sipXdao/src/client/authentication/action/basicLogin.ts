@@ -3,8 +3,8 @@ import { AbstractLogin } from "./abstractLogin";
 
 export class BasicLogin extends AbstractLogin {
 
-    constructor( maxRetries: number ) {
-        super( maxRetries );
+    constructor( maxRetries: number, sessionId: string ) {
+        super( maxRetries, sessionId );
     }
 
     override login = async ( credentials: AuthenticationCredentials ): Promise<void> => {

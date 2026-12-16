@@ -1,14 +1,6 @@
-import { ServiceFactory } from "@dao/common";
 import { DatabaseService } from "../spec/databaseService";
+import { ServiceFactory } from "@dao/common";
 
-export let databaseServiceFactory : DatabaseServiceFactory | undefined;
+export class DatabaseServiceFactory extends ServiceFactory<DatabaseService> {}
 
-export class DatabaseServiceFactory extends ServiceFactory<DatabaseService> {
-
-    static create( databaseService : DatabaseService ) : void {
-
-        databaseServiceFactory = new DatabaseServiceFactory();
-
-        databaseServiceFactory.init( databaseService );
-    }
-}
+export const databaseServiceFactory = new DatabaseServiceFactory();

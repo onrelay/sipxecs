@@ -7,10 +7,9 @@ import { DatabaseDocument } from "../spec/databaseDocument";
 import { DatabaseAccess } from "../impl/databaseAccess";
 import { log } from "../impl/genericDatabaseService";
 import { AbstractDatabaseObject } from "./abstractDatabaseObject";
-import { securityServiceFactory } from "@dao/security";
-import { databaseServiceFactory } from "../impl/databaseServiceFactory";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseFactory } from "../spec/databaseFactory";
+import { NamespaceSeparator } from "@dao/authorization";
 
 export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable implements DatabaseProperty<Value> {
 
@@ -85,6 +84,10 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         //log.traceOut( "key()", this._key );
         return this._key
+    }
+
+    namespace() : string {
+        return this.parent.namespace() + NamespaceSeparator + this.key();
     }
 
     isChanged() : boolean {
@@ -263,7 +266,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
     protected isEncryptedData( data : any ) : boolean {
 
-        return securityServiceFactory!.get().symmetricCipher.isEncrypted( data );
+        return this.databaseFactory().databaseService.securityService!.symmetricCipher.isEncrypted( data );
     }
 
     protected encryptData( data : any ) : string | undefined {
@@ -273,7 +276,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
                 return this._encryptedData;
             }
 
-            return securityServiceFactory!.get().symmetricCipher.encrypt(data);
+            return this.databaseFactory().databaseService.securityService!.symmetricCipher.encrypt(data);
 
         } catch (error) {
 
@@ -293,7 +296,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
             const data = {} as any;
 
-            data[this.key()] = securityServiceFactory!.get().symmetricCipher.decrypt(this._encryptedData);
+            data[this.key()] = this.databaseFactory().databaseService.securityService!.symmetricCipher.decrypt(this._encryptedData);
 
             this.fromRecord(data);
 
@@ -322,7 +325,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await databaseServiceFactory!.get().updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
             }
 
         } catch (error) {
@@ -334,7 +337,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await databaseServiceFactory!.get().updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
             }
 
         } catch (error) {
@@ -346,7 +349,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await databaseServiceFactory!.get().updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
             }
 
         } catch (error) {
@@ -358,7 +361,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await databaseServiceFactory!.get().updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
             }
 
         } catch (error) {

@@ -421,41 +421,6 @@ export abstract class AbstractDocumentProperty<DerivedDocument extends DatabaseD
 
         try {
 
-            /*
-            if( this._referenceHandle == null && this._encryptedReferenceData == null ) {
-                return undefined;
-            }
-            
-            if (this._encryptedReferenceData != null) {
-
-                delete this._referenceHandle;
-
-                for (const entry of Object.entries(this._encryptedReferenceData)) {
-
-                    const documentReference = typeof entry[0] === "string" ? undefined : entry[0] as any; 
-
-                    const encryptedReferenceHandle = entry[1] as string;
-
-                    const jsonReferenceHandle = Factory.get().securityService.symmetricCipher.decrypt(encryptedReferenceHandle);
-
-                    if( jsonReferenceHandle == null ) {
-                        return undefined;
-                    }
-                    const referenceHandle = new ReferenceHandle<DerivedDocument>( JSON.parse(jsonReferenceHandle) );
-
-                    if (referenceHandle != null) {
-
-                        this._referenceHandle = referenceHandle;
-
-                        this._referenceHandle.documentReference = documentReference;
-                    }
-                    break;
-                }
-                delete this._encryptedReferenceData;
-            }
-
-            */ 
-
             if (this._referenceHandle?.path == null) {
                 //log.traceOut( "referenceHandle()", "no handle or path" );
                 return undefined;

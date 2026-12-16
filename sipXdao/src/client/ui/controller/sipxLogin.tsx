@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { authenticationServiceFactory, AuthenticatedEntity, AuthenticationCredentials } from "@dao/authentication";
+import { AuthenticationCredentials } from "@dao/authentication";
 import { log, Observable, Observation, Observations, translate } from "@dao/common";
 import { AbstractLogin } from "../../authentication/action/abstractLogin";
 import { MagicLinkLogin } from "../../authentication/action/magicLinkLogin";
@@ -7,11 +7,7 @@ import { SipxButton } from "../component/sipxButton";
 import { SipxTextField } from "../component/sipxTextField";
 import { SipxLoginDialog } from "../dialog/sipxLoginDialog";
 
-export type LoginProps = {
-    onAuthenticated: ( entity: AuthenticatedEntity ) => void;
-};
-
-export function Login( props: LoginProps ) {
+export function Login( { sessionId }: { sessionId: string } ) {
 
     log.traceIn( "Login()" );
 
@@ -37,16 +33,7 @@ export function Login( props: LoginProps ) {
 
                 setLoginStateName( stateName );
 
-                if( stateName === "Finish" && login?.error() == null ) {
-                    const entity = authenticationServiceFactory?.get().authenticatedEntity();
-                    if( entity != null ) {
-                        props.onAuthenticated( entity );
-                    }
-                    else {
-                        setError( translate( "login.authenticationFailed", "sipx" ) );
-                    }
-                }
-                else if( stateName === "Failed" || stateName === "Finish" ) {
+                if( stateName === "Failed" || ( stateName === "Finish" && login?.error() != null ) ) {
                     log.warn( "Login failed", login?.error() );
                     setError( translate( "login.authenticationFailed", "sipx" ) );
                 }
@@ -61,7 +48,7 @@ export function Login( props: LoginProps ) {
         const startLogin = async (): Promise<void> => {
             log.traceIn( "Login.startLogin()" );
             try {
-                login = await AbstractLogin.create();
+                login = await AbstractLogin.create( sessionId );
                 if( cancelled ) {
                     return;
                 }
@@ -119,7 +106,7 @@ export function Login( props: LoginProps ) {
                                         
             log.traceOut( "Login.useEffect()" );
         };
-    }, [props.onAuthenticated] );
+    }, [sessionId] );
 
     const sendSignal = async ( name: string, params?: AuthenticationCredentials | string ): Promise<void> => {
         log.traceIn( "Login.sendSignal()", name );

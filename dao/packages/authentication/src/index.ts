@@ -2,6 +2,7 @@ export { AbstractAuthenticationService } from "./base/abstractAuthenticationServ
 export { AuthenticationService, AuthenticationServiceName, AuthenticationConfigurationName, AuthenticationMethodConfigurationKey, AuthenticationMaxRetriesConfigurationKey } from "./spec/authenticationService"
 export { AuthenticationServiceFactory, authenticationServiceFactory } from "./impl/authenticationServiceFactory"
 export { AuthenticatedEntity } from "./types/authenticatedEntity"
+export type { EntitySession, AuthenticationSessionId } from "./types/entitySession"
 export { AuthenticationClaim } from "./types/authenticationClaim"
 export { AuthenticationCredentials } from "./types/authenticationCredentials"
 export { AuthenticatedEntityType, AuthenticatedEntityTypes } from "./defs/authenticatedEntityType"

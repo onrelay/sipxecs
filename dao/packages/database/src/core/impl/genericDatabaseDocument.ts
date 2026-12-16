@@ -213,6 +213,10 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         return path;
     }
 
+    namespace() : string {
+        return this.path().replaceAll( "/", NamespaceSeparator );
+    }
+
     uri() : string {
 
         //log.traceIn( "("+this.collectionDatabase.documentName+")", "databasePath()", {excludeDocumentName} );
@@ -342,13 +346,16 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             const result : string[] = [];
 
             let path = this.collectionDatabase.path();
+            const prefix = this.databaseFactory().databasePrefix();
+            const prefixElements = path.startsWith( prefix + "/" )
+                ? prefix.split( "/" ).filter( Boolean ).length : 0;
 
             const pathElements = path.startsWith("/") ? 
                 path.substring(1).split("/") : path.split("/");  // remove leading "/" and split the rest
 
             for( let i = 0; i < pathElements.length; i++ ) {
 
-                if( collectionName == null && i % 2 === 1 ) { // every uneven path element is a document,
+                if( collectionName == null && i >= prefixElements && (i - prefixElements) % 2 === 1 ) {
 
                     //log.traceOut( "ownerDocumentIds()", "found no collectionName", pathElements[i] );
                     result.push( pathElements[i] );                
@@ -502,6 +509,9 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             const result : string[] = [];
 
             let path = this.collectionDatabase.path();
+            const prefix = this.databaseFactory().databasePrefix();
+            const prefixElements = path.startsWith( prefix + "/" )
+                ? prefix.split( "/" ).filter( Boolean ).length : 0;
 
             const pathElements = path.startsWith("/") ? 
                 path.substring(1).split("/") : path.split("/");  // remove leading "/" and split the rest
@@ -512,7 +522,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
                 ownerDocumentPath += "/" + pathElements[i];
 
-                if( collectionName == null && i % 2 === 1 ) { // every uneven path element is a document,
+                if( collectionName == null && i >= prefixElements && (i - prefixElements) % 2 === 1 ) {
 
                     //log.traceOut( "ownerDocumentPaths()", "add no collection name", ownerDocumentPath );
                     result.push( ownerDocumentPath );                
@@ -1399,7 +1409,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
             delete record.id;  // We don't store ID, only path 
 
-            log.traceOut("toRecord()", {record} )
+            log.traceOut("toRecord()", this.path() )
             return record;
         } catch (error) {
             log.warn("toRecord()", "Error writing database document to data", error);
@@ -1625,22 +1635,19 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
 
     databaseAccess() : DatabaseAccess {
-
-        if( this._databaseAccess != null ) {
-
-            return this._databaseAccess;
+        const documentNamespace = this.path().replaceAll( "/", NamespaceSeparator );
+        const accessOverride = this.collectionDatabase.databaseManager.databaseAccessForPath( this.path() );
+        if( accessOverride != null ) {
+            return accessOverride;
         }
-
-        const namespace = this.parent!.path()!.replaceAll( "/", NamespaceSeparator );
-        const key = this.id.value();
 
         const databaseAccess = 
             new DatabaseAccess( 
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.List, namespace, key ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Create, namespace, key  ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Read, namespace, key ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Update, namespace, key ),
-                authorizationServiceFactory!.get().isAuthorized( AuthorizationTypes.Delete, namespace, key )
+                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.List, documentNamespace ),
+                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Create, documentNamespace ),
+                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Read, documentNamespace ),
+                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Update, documentNamespace ),
+                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Delete, documentNamespace )
             );   
 
         //log.traceInOut( "databaseAccess()", {databaseAccess} )

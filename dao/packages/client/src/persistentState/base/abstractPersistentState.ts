@@ -6,6 +6,8 @@ const PersistentStateKey = "persistentState";
 
 export abstract class AbstractPersistentState implements PersistentState {
 
+    constructor( private readonly sessionId: string ) {}
+
     property(key: string): any | undefined {
 
         //log.traceIn( "property()", key );
@@ -156,7 +158,7 @@ export abstract class AbstractPersistentState implements PersistentState {
 
         let persistentStateKey = PersistentStateKey;
 
-        const authenticatedEntity = authenticationServiceFactory?.get()?.authenticatedEntity();
+        const authenticatedEntity = authenticationServiceFactory.get( this.sessionId )?.authenticatedEntity();
 
         if (authenticatedEntity != null) {
             persistentStateKey += "." + authenticatedEntity.authId;

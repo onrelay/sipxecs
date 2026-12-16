@@ -1,21 +1,35 @@
-export class ServiceFactory<S> {
-  private instance?: S;
+import { Service } from "../spec/service";
 
-  init(service: S): void {
-    if (this.instance) {
-      throw new Error("Service already initialized");
+export const AllSessions = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
+export class ServiceFactory<S extends Service> {
+
+    async add( sessionId: string, service: S ): Promise<void> {
+        if( sessionId.length === 0 || this.services.has( sessionId ) || this.startingSessions.has( sessionId ) ) {
+            throw new Error( "Invalid or duplicate service session ID" );
+        }
+
+        this.startingSessions.add( sessionId );
+        try {
+            await service.start();
+            this.services.set( sessionId, service );
+        } finally {
+            this.startingSessions.delete( sessionId );
+        }
     }
-    this.instance = service;
-  }
 
-  get(): S {
-    if (!this.instance) {
-      throw new Error("Service not initialized");
+    remove( sessionId: string ): boolean {
+        return this.services.delete( sessionId );
     }
-    return this.instance;
-  }
 
-  isInitialized(): boolean {
-    return this.instance !== undefined;
-  }
+    get( sessionId: string = AllSessions ): S | undefined {
+        return this.services.get( sessionId );
+    }
+
+    isInitialized( sessionId: string ): boolean {
+        return this.services.has( sessionId );
+    }
+
+    private readonly services = new Map<string, S>();
+    private readonly startingSessions = new Set<string>();
 }

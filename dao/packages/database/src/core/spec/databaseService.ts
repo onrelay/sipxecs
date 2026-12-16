@@ -2,6 +2,7 @@ import { Service } from "@dao/common";
 import { DatabaseFactory } from "./databaseFactory";
 import { Entity } from "../../documents/spec/entity";
 import { DatabasePlatform } from "../defs/databasePlatform";
+import { SecurityService } from "@dao/security";
 
 export const DatabaseServiceName = "database";
 
@@ -39,6 +40,8 @@ export interface DatabaseService extends Service {
 
     clearCurrentEntityKeys() : Promise<void>;
 
+    readonly securityService?: SecurityService;
+
     addDatabaseFactory( databaseFactory : DatabaseFactory ) : Promise<void>;
 
     removeDatabaseFactory(  
@@ -51,4 +54,3 @@ export interface DatabaseService extends Service {
 
     databasePrefix( databasePlatform : DatabasePlatform, databaseName : string ) : string;
 }
-

@@ -3,7 +3,6 @@ export { AbstractSipxAuthenticationService } from "./authentication/abstractSipx
 export { SipxConfigurationManager } from "./configuration/sipxConfigurationManager";
 export { SipxUser, SipxUserDocumentName } from "./database/spec/sipxUser";
 export { SipxGroup, SipxGroupDocumentName } from "./database/spec/sipxGroup";
-export { AbstractSipxUser } from "./database/base/abstractSipxUser";
 export { AbstractSipxGroup } from "./database/base/abstractSipxGroup";
 export { SipxSetting, SipxSettingDocumentName } from "./database/spec/sipxSetting";
 export { SipxSettingImpl } from "./database/impl/sipxSettingImpl";
@@ -13,13 +12,16 @@ export { SipxClientApplication } from "./client/application/sipxClientApplicatio
 export { SipxClientDatabaseService } from "./client/database/sipxClientDatabaseService";
 export { SipxClientAuthenticationService } from "./client/authentication/sipxClientAuthenticationService";
 export { AbstractLogin } from "./client/authentication/action/abstractLogin";
+export { LoadCurrentEntity, LoadCurrentEntityStates } from "./client/application/action/loadCurrentEntity";
+export { EmptyCount } from "./client/application/action/loadCurrentEntity";
 export { BasicLogin } from "./client/authentication/action/basicLogin";
 export { MagicLinkLogin } from "./client/authentication/action/magicLinkLogin";
 export { Login } from "./client/ui/controller/sipxLogin";
-export type { LoginProps } from "./client/ui/controller/sipxLogin";
+export { LoadCurrentEntityController } from "./client/ui/controller/loadCurrentEntity";
+export type { LoadCurrentEntityControllerProps } from "./client/ui/controller/loadCurrentEntity";
 export { SipxButton, SipxTextField, SipxLoginDialog } from "./client/ui";
 export type { SipxButtonProps, SipxTextFieldProps, SipxLoginDialogProps } from "./client/ui";
 export { SipxServerApplication } from "./server/application/sipxServerApplication";
 export { SipxServerDatabaseService } from "./server/database/sipxServerDatabaseService";
-export { SipxServerAuthenticationService } from "./server/authentication/sipxServerAuthenticationService";
 export { SipxServerConfigurationManager } from "./server/configuration/sipxServerConfigurationManager";
+export { SipxServerAuthenticationService } from "./server/authentication/sipxServerAuthenticationService";

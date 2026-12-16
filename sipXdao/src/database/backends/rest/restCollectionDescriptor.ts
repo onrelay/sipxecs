@@ -1,18 +1,19 @@
-import { DatabaseOperationType, EncodingType, HttpOperation, PropertyType, PropertyTypes } from "@dao/database";
-
-export { PropertyTypes };
-
+import { DatabaseOperationType, EncodingType, HttpOperation } from "@dao/database";
 
 export type RestOperation = {
     method: HttpOperation;
     url: string;
+    format: EncodingType;
+};
+
+export type RestQuery = {
+    url: string;
+    format: EncodingType;
 };
 
 export type RestCollectionDescriptor = {
-    document: string;
-    format: EncodingType;
-    propertyKey?: string;
-    propertyType?: PropertyType;
+    itemTag?: string;
+    queries?: Record<string, RestQuery>;
     operations: Partial<Record<DatabaseOperationType, RestOperation>>;
 };
 

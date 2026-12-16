@@ -61,4 +61,5 @@ build
 dist
 .turbo
 .cache
+.vite/
 .github/agents/sipx-dao.agent.md

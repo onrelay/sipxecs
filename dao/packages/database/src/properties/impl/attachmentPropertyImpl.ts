@@ -6,9 +6,6 @@ import { PropertyType } from "../../core/defs/propertyType";
 import { Monitor } from "@dao/common";
 import { log } from "../../core/impl/genericDatabaseService";
 
-const Factory = { get: () => ({ storageService: storageServiceFactory?.get() }) };
-
-
 export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> implements AttachmentProperty{
 
     constructor( parent : DatabaseObject, type : PropertyType, mediaType? : MediaType ) {
@@ -54,7 +51,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( storageServiceFactory?.get() == null ) { 
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -65,7 +62,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
                 return undefined;
             }
 
-            const downloadUrl = await storageServiceFactory!.get().mediaManager.downloadUrl( attachment );
+            const downloadUrl = await storageServiceFactory.get()!.mediaManager.downloadUrl( attachment );
             
             const previousValues = this.previousValues();
 
@@ -90,7 +87,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( storageServiceFactory?.get() == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -101,7 +98,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
                 return undefined;
             }
 
-            await storageServiceFactory!.get().mediaManager.download( attachment, monitor );
+            await storageServiceFactory.get()!.mediaManager.download( attachment, monitor );
 
             const previousValues = this.previousValues();
 
@@ -126,7 +123,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -140,7 +137,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
             media.mediaType = this.mediaType;
 
-            await Factory.get().storageService!.mediaManager.upload( media, monitor );
+            await storageServiceFactory.get()!.mediaManager.upload( media, monitor );
             
             delete media.data;
 
@@ -166,7 +163,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -178,7 +175,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
             const mediaPath = this.mediaPath();
 
-            await Factory.get().storageService!.mediaManager.delete( mediaPath ); 
+            await storageServiceFactory.get()!.mediaManager.delete( mediaPath );
 
             super.setValue( undefined );
 
@@ -224,7 +221,7 @@ export class AttachmentPropertyImpl extends DataPropertyImpl<StorageMedia> imple
 
             if( this._pendingDeletePath != null ) {
 
-                await Factory.get().storageService!.mediaManager.delete( this._pendingDeletePath ); 
+                await storageServiceFactory.get()!.mediaManager.delete( this._pendingDeletePath );
 
                 delete this._pendingDeletePath;
 

@@ -101,6 +101,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         log.traceIn( "("+this.collectionName()+")", "documents()");
 
         try {
+            this.requireListAccess();
             let documents : Map<string,DerivedDocument> = new Map<string,DerivedDocument>();
 
          if( this.databaseManager.isMonitoringCollection( this ) ) {
@@ -109,13 +110,13 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                     CollectionDatabaseImpl._monitorCaches.get( this.uri() ) as Map<string,DerivedDocument>;
 
                 log.traceOut( "("+this.collectionName()+")", "documents()", "from cache" );
-                return monitorCache != null ? monitorCache : documents;    
+                return this.listableDocuments( monitorCache != null ? monitorCache : documents );
             }
             else {
                 documents = await this.databaseManager.collection( this ) as Map<string,DerivedDocument>;
 
                 log.traceOut( "("+this.collectionName()+")", "documents()", "from lookup" );
-                return documents;
+                return this.listableDocuments( documents );
             }
         } catch( error ) {
             log.warn( "("+this.collectionName()+")", "documents()", "Error reading database objects", error );
@@ -156,6 +157,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         log.traceIn( "("+this.collectionName()+")", "referenceHandles()");
 
         try {
+            this.requireListAccess();
             let result = new Map<string,ReferenceHandle<DerivedDocument>>();
 
             if( this.databaseManager.isMonitoringCollection( this ) ) {
@@ -166,10 +168,10 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                 if( monitorCache != null ) {
 
                     monitorCache!.forEach( ( databaseDocument ) => {
-
-                        const referenceHandle = databaseDocument.referenceHandle() as ReferenceHandle<DerivedDocument>;
-
-                        result.set( referenceHandle.uri, referenceHandle );
+                        if( databaseDocument.databaseAccess().allowList ) {
+                            const referenceHandle = databaseDocument.referenceHandle() as ReferenceHandle<DerivedDocument>;
+                            result.set( referenceHandle.uri, referenceHandle );
+                        }
                     });
                 }
 
@@ -634,7 +636,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                     return;
                 }
 
-                const cacheReleaseSeconds = +configurationServiceFactory!.get().config(
+                const cacheReleaseSeconds = +configurationServiceFactory.get()!.config(
                     DatabasesConfigurationName, "cacheReleaseSeconds")!;
 
                 if (isNaN(cacheReleaseSeconds)) {

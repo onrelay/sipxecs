@@ -114,7 +114,9 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
 
             this._currentState = state;
             await state.enter();
-            await this.notify( Observations.Update, state.name, this );
+            if( this._currentState === state ) {
+                await this.notify( Observations.Update, state.name, this );
+            }
 
             log.traceOut( "setCurrentState()", "new state:", this.currentState() );
 
@@ -145,7 +147,6 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
             throw new Error( (error as any).message );
         }
     }
-
 
     async finish( error?: Error ): Promise<State> {
 

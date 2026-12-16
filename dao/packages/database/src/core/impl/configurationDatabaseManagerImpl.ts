@@ -19,7 +19,13 @@ import { Comparators } from "../defs/comparator";
 import { DatabaseTypes } from "../defs/databaseType";
 import { DatabasePlatforms } from "../defs/databasePlatform";
 
+export const ConfigurationDatabaseAccess = DatabaseAccess.allowReadOnly();
+
 export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager implements ConfigurationDatabaseManager {
+
+    override databaseAccessForPath( _databasePath: string ): DatabaseAccess {
+        return ConfigurationDatabaseAccess;
+    }
 
     constructor() {
 
@@ -365,8 +371,6 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
             }
 
             await (databaseDocument as GenericDatabaseDocument).onRead();
-
-            databaseDocument.setDatabaseAccess( DatabaseAccess.allowReadOnly() );
 
             const collectionDatabasePath = databaseDocument.collectionDatabase.path();
 

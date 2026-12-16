@@ -50,20 +50,20 @@ export class GenericAuthorizationService extends AbstractService implements Auth
         return false;
     }
 
-    updateAuthorizationManagers( authorizationManaers? : AuthorizationManager[] ) : void {
+    updateAuthorizationManagers( authorizationManagers? : AuthorizationManager[] ) : void {
 
         log.traceIn("updateAuthorizations()" );
 
         try {
             this.authorizationManagers.clear();
 
-            if( authorizationManaers == null ) {
+            if( authorizationManagers == null ) {
 
                 log.traceOut("updateAuthorizations()", "no authorizations" );
                 return;
             }
 
-            for( const authorizationManager of authorizationManaers ) {
+            for( const authorizationManager of authorizationManagers ) {
 
                 const namespaceAuthorizations = this.authorizationManagers.get( authorizationManager.authorization.namespace );
 

@@ -1,0 +1,66 @@
+{
+    "collections": {
+        "users": {
+            "operations": {
+                "list": {
+                    "method": "GET",
+                    "format": "json",
+                    "url": "/api/users"
+                },
+                "read": {
+                    "method": "GET",
+                    "format": "json",
+                    "url": "/api/users/{id}"
+                },
+                "create": {
+                    "method": "POST",
+                    "format": "json",
+                    "url": "/api/users"
+                },
+                "update": {
+                    "method": "PUT",
+                    "format": "json",
+                    "url": "/api/users/{id}"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "format": "json",
+                    "url": "/api/users/{id}"
+                }
+            }
+        },
+        "groups": {
+            "itemTag": "group",
+            "operations": {
+                "list": {
+                    "method": "GET",
+                    "format": "xml",
+                    "url": "/rest/user-group"
+                },
+                "read": {
+                    "method": "GET",
+                    "format": "xml",
+                    "url": "/rest/user-group/{id}"
+                },
+                "create": {
+                    "method": "PUT",
+                    "format": "xml",
+                    "url": "/rest/user-group"
+                },
+                "update": {
+                    "method": "PUT",
+                    "format": "xml",
+                    "url": "/rest/user-group/{id}"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "format": "xml",
+                    "url": "/rest/user-group/{id}"
+                }
+            }
+        },
+        "settings": {
+            "operations": {}
+        }
+    }
+}

@@ -5,37 +5,38 @@ import {
     databaseServiceFactory
 } from "@dao/database";
 import { SipxUser, SipxUserDocumentName } from "@sipxdao";
-import {
-    CreateSipxUserAction,
-    CreateSipxUserPlan,
-    CreateSipxUserRequest,
-    CreateSipxUserResult
-} from "../spec/createSipxUserAction";
+import { AgentActionPlan } from "../../sdk/spec/agentAction";
+import { CreateSipxUserAction } from "../spec/createSipxUserAction";
 
 export class CreateSipxUserActionImpl implements CreateSipxUserAction {
 
-    async plan( request: CreateSipxUserRequest ): Promise<CreateSipxUserPlan> {
+    async plan( user: SipxUser ): Promise<AgentActionPlan> {
 
-        const userName = request.userName.trim();
+        const userName = user.id.value() ?? "";
 
         if( userName.length === 0 ) {
             throw new Error( "userName is required" );
         }
 
         return {
-            summary: `Create sipXecs user ${userName}`,
-            userName,
+            summary: "Create sipXecs user " + userName,
+            changes: [ {
+                target: SipxUserDocumentName + "/" + userName,
+                after: "Create sipXecs user " + userName
+            } ],
             risk: "low"
         };
     }
 
-    async apply( request: CreateSipxUserRequest, plan: CreateSipxUserPlan ): Promise<CreateSipxUserResult> {
+    async apply( sourceUser: SipxUser, plan: AgentActionPlan ): Promise<SipxUser> {
 
-        if( plan.userName !== request.userName.trim() ) {
+        const userName = sourceUser.id.value() ?? "";
+
+        if( userName.length === 0 || plan.changes[0]?.target !== SipxUserDocumentName + "/" + userName ) {
             throw new Error( "Create user plan does not match request" );
         }
 
-        const databaseFactory = databaseServiceFactory?.get().databaseFactory(
+        const databaseFactory = databaseServiceFactory.get()?.databaseFactory(
             DatabasePlatforms.Rest,
             "sipx"
         );
@@ -46,42 +47,28 @@ export class CreateSipxUserActionImpl implements CreateSipxUserAction {
 
         const collection = databaseFactory.collectionDatabaseFromDocumentName(
             SipxUserDocumentName
-        ) as CollectionDatabase<DatabaseDocument> | undefined;
+        ) as CollectionDatabase<SipxUser> | undefined;
 
         if( collection == null ) {
             throw new Error( "users collection is not configured" );
         }
 
-        const user = collection.newDocument() as SipxUser | undefined;
+        const user = collection.newDocument();
 
         if( user == null ) {
             throw new Error( "Unable to create SipxUser document" );
         }
 
-        user.id.setValue( plan.userName );
-        user.authId.setValue( plan.userName );
-        user.userName.setValue( plan.userName );
-        user.firstName.setValue( request.firstName );
-        user.lastName.setValue( request.lastName );
-
-        if( request.emailAddress != null ) {
-            user.email.setValue( request.emailAddress );
-        }
-
-        if( request.pin != null ) {
-            user.pin.setValue( request.pin );
-        }
-
-        if( request.sipPassword != null ) {
-            user.sipPassword.setValue( request.sipPassword );
-        }
+        user.id.setValue( userName );
+        user.authId.setValue( userName );
+        user.firstName.setValue( sourceUser.firstName.value() );
+        user.lastName.setValue( sourceUser.lastName.value() );
+        user.email.setValue( sourceUser.email.value() );
+        user.pin.setValue( sourceUser.pin.value() );
+        user.sipPassword.setValue( sourceUser.sipPassword.value() );
 
         await collection.createDocument( user );
 
-        return {
-            ok: true,
-            uri: user.uri(),
-            summary: `Created sipXecs user ${plan.userName}`
-        };
+        return user;
     }
 }

@@ -4,6 +4,10 @@ import { AbstractPersistentState } from '../base/abstractPersistentState';
 
 export default class CookiesPersistentState extends AbstractPersistentState {
 
+  constructor( sessionId: string ) {
+    super( sessionId );
+  }
+
   setCookies( cookies : Cookies ) {
     this._cookies = cookies;
   }
@@ -85,4 +89,3 @@ export default class CookiesPersistentState extends AbstractPersistentState {
    private _cookies : Cookies | undefined; 
   
 }
-

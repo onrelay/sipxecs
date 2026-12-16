@@ -38,6 +38,9 @@ export interface DatabaseObject extends Observable, RecordObject {
 
     path() : string | undefined,
 
+    /** Colon-separated document path or parent namespace and subdocument key. */
+    namespace() : string,
+
     uri() : string | undefined,
   
     referenceHandle() : ReferenceHandle<DatabaseDocument> | undefined,
@@ -99,8 +102,6 @@ export interface DatabaseObject extends Observable, RecordObject {
 
     databaseAccess() : DatabaseAccess,
 
-    setDatabaseAccess( databaseAccess : DatabaseAccess | undefined ) : void;
-
     onCreate(): Promise<void>;
 
     onUpdate(): Promise<void>;
@@ -122,4 +123,3 @@ export interface DatabaseObject extends Observable, RecordObject {
     readonly title : TextProperty
 
 }
-

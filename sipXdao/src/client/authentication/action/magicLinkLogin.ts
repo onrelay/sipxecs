@@ -3,8 +3,8 @@ import { AbstractLogin } from "./abstractLogin";
 
 export class MagicLinkLogin extends AbstractLogin {
 
-    constructor( maxRetries: number ) {
-        super( maxRetries );
+    constructor( maxRetries: number, sessionId: string ) {
+        super( maxRetries, sessionId );
     }
 
     request = async ( email: string ): Promise<void> => {

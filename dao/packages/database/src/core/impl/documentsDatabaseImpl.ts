@@ -111,11 +111,6 @@ export class DocumentsDatabaseImpl<DerivedDocument extends DatabaseDocument>
         return this._referencesProperty.databaseAccess(); 
     }
 
-    setDatabaseAccess( userAccess : DatabaseAccess ) {
-        log.traceInOut("setUserAccess()", "ignored for documents"); 
-    }
-
-
     private readonly _referencesProperty : DocumentsProperty<DerivedDocument>
 
 }

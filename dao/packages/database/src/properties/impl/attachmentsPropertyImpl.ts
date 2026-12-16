@@ -6,8 +6,6 @@ import { PropertyType, PropertyTypes } from "../../core/defs/propertyType";
 import { Monitor } from "@dao/common";
 import { log } from "../../core/impl/genericDatabaseService";
 
-const Factory = { get: () => ({ storageService: storageServiceFactory?.get() }) };
-
 export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> implements AttachmentsProperty{
 
     constructor( parent : DatabaseObject, mediaType : MediaType ) {
@@ -145,7 +143,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
         let result = new Map<string,string>();
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -160,7 +158,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
 
                 try {
 
-                    const downloadUrl = await Factory.get().storageService!.mediaManager.downloadUrl( media );
+                    const downloadUrl = await storageServiceFactory.get()!.mediaManager.downloadUrl( media );
 
                     if( downloadUrl != null ) {
                         result.set( media.path, downloadUrl );
@@ -189,7 +187,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
         let result = new Map<string,StorageMedia>();
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -204,7 +202,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
 
                 try {
 
-                    await Factory.get().storageService!.mediaManager.download( media, monitor );
+                    await storageServiceFactory.get()!.mediaManager.download( media, monitor );
 
                     result.set( media.path, media );
 
@@ -230,7 +228,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -255,7 +253,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
 
                     attachment.mediaType = this.mediaType;
         
-                    await Factory.get().storageService!.mediaManager.upload( attachment, monitor );
+                    await storageServiceFactory.get()!.mediaManager.upload( attachment, monitor );
                     
                     delete attachment.data;       
                             
@@ -285,7 +283,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
 
         try {
 
-            if( Factory.get().storageService == null ) {
+            if( storageServiceFactory.get() == null ) {
                 throw new Error( "No storage service");
             }
 
@@ -304,7 +302,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
         
                     if( attachment.path != null ) {
 
-                        await Factory.get().storageService!.mediaManager.delete( attachment.path );
+                        await storageServiceFactory.get()!.mediaManager.delete( attachment.path );
                     }                                                
                 } catch (error) {
                     log.warn("upload()", "Error uploading media", error);
@@ -354,7 +352,7 @@ export class AttachmentsPropertyImpl extends MapPropertyImpl<StorageMedia> imple
                 await Promise.all( this._pendingDeletePaths.map( async pendingDeletePath => {
 
                     try {
-                        await Factory.get().storageService!.mediaManager.delete( pendingDeletePath );     
+                        await storageServiceFactory.get()!.mediaManager.delete( pendingDeletePath );
                                 
                     } catch (error) {
                         log.warn("onUpdate()", "Error deleting media", error);

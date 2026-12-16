@@ -5,7 +5,7 @@ export class AbstractClientRestAdapter {
     }
 
     protected url( uri: string ): string {
-        return `${this._baseUrl}/${uri.replace( /^\//, "" )}`;
+        return this._baseUrl + "/" + uri.replace( /^\//, "" );
     }
 
     private readonly _baseUrl: string;

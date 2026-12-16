@@ -33,6 +33,9 @@ export interface DatabaseProperty<Value> extends Observable {
 
     key() : string,
 
+    /** Parent object namespace followed by this property's key. */
+    namespace() : string,
+
     value( ignoreDefault? : boolean ) : Value | undefined,
 
     setValue( value : Value | undefined ) : void,

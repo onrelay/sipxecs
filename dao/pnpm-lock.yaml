@@ -95,6 +95,9 @@ importers:
       '@dao/authentication':
         specifier: workspace:*
         version: link:../authentication
+      '@dao/authorization':
+        specifier: workspace:*
+        version: link:../authorization
       '@dao/common':
         specifier: workspace:*
         version: link:../common

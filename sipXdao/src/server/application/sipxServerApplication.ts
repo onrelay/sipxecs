@@ -1,23 +1,28 @@
 
 import { IncomingMessage, ServerResponse } from "node:http";
-import { ApplicationConfigurationName, Context, Environments, Language, Platforms, Target, Targets } from "@dao/common";
-import { authenticationServiceFactory, AuthenticationServiceFactory } from "@dao/authentication";
-import { ConfigurationManager, configurationServiceFactory, ConfigurationServiceFactory } from "@dao/configuration";
+import { AllSessions, ApplicationConfigurationName, Context, Environments, Language, Platforms, Target, Targets } from "@dao/common";
+import { authenticationServiceFactory } from "@dao/authentication";
+import { ConfigurationManager, ConfigurationServiceImpl, configurationServiceFactory, ConfigurationServiceFactory } from "@dao/configuration";
 import { databaseServiceFactory, DatabaseServiceFactory, log } from "@dao/database";
-import { AbstractServerRestAdapter } from "@dao/server";
+import { AbstractServerRestAdapter, RestServer } from "@dao/server";
 import { SipxApplicationName, AbstractSipxApplication } from "../../application/abstractSipxApplication";
 import { SipxTranslator } from "../../application/sipxTranslator";
-import { SipxServerAuthenticationService } from "../authentication/sipxServerAuthenticationService";
+import { SipxSessionManager } from "./sipxSessionManager";
 import { SipxServerConfigurationManager } from "../configuration/sipxServerConfigurationManager";
 import { SipxServerDatabaseService } from "../database/sipxServerDatabaseService";
+import { RouteRequestAction } from "../action/routeRequest";
+import { SipxServerSecurityService } from "../security/sipxServerSecurityService";
+import { securityServiceFactory } from "@dao/security";
+import { SipxServerAuthenticationService } from "../authentication/sipxServerAuthenticationService";
+import { authorizationServiceFactory, GenericAuthorizationService } from "@dao/authorization";
 
 export class SipxServerApplication extends AbstractSipxApplication {
 
     constructor( params?: { target: Target; configuration: ConfigurationManager; baseUrl?: string; credentials?: { username: string; password: string } } ) {
 
         const target = params?.target ?? ( process.env.TARGET ?? Targets.Production ) as Target;
-        const sipxRestConfiguration = new SipxServerConfigurationManager( target );
-        const configuration = params?.configuration ?? sipxRestConfiguration;
+        const configurationManager = new SipxServerConfigurationManager( target );
+        const configuration = params?.configuration ?? configurationManager;
 
         super( SipxApplicationName, {
 
@@ -34,23 +39,22 @@ export class SipxServerApplication extends AbstractSipxApplication {
         } as Context );
 
         const baseUrl = params?.baseUrl ?? "/";
-        this.restTransport = new AbstractServerRestAdapter( configuration );
-        this.authenticationService = new SipxServerAuthenticationService( this.context, baseUrl, this.restTransport, configuration );
-
-        ConfigurationServiceFactory.create( this.context );
-
-        DatabaseServiceFactory.create(
-            new SipxServerDatabaseService( this.context, {
-                sipxRestConfiguration,
-                bridgeConfiguration: configuration,
-                baseUrl,
-                router: this.restTransport,
+        this.sessionManager = new SipxSessionManager(
+            securityService => new SipxServerDatabaseService( this.context, {
+                securityService,
+                configurationManager,
                 credentials: params?.credentials
-            } )
+            } ),
+            () => new SipxServerSecurityService( this.context ),
+            () => databaseServiceFactory,
+            () => securityServiceFactory,
+            () => new GenericAuthorizationService( this.context ),
+            () => authorizationServiceFactory
         );
-
-        AuthenticationServiceFactory.create( this.authenticationService );
-
+        this.restServer = new RestServer(
+            configuration,
+            requestContext => new RouteRequestAction( requestContext, baseUrl, this.sessionManager )
+        );
         this.context.translator.load();
 
     }
@@ -60,11 +64,11 @@ export class SipxServerApplication extends AbstractSipxApplication {
         try {
             await super.start();
 
-            await configurationServiceFactory!.get().start();
-
-            await databaseServiceFactory!.get().start();
-
-            await authenticationServiceFactory!.get().start();
+            await configurationServiceFactory.add( AllSessions, new ConfigurationServiceImpl( this.context ) );
+            await authenticationServiceFactory.add(
+                AllSessions,
+                new SipxServerAuthenticationService( this.context, this.sessionManager )
+            );
 
             log.traceInOut( "init()");
 
@@ -86,12 +90,19 @@ export class SipxServerApplication extends AbstractSipxApplication {
             return;
         }
 
-        await this.restTransport.handleRequest( request, response );
+        await this.restServer.handleRequest( request, response );
+    }
+
+    addSession( clientSessionId: string ): Promise<string> {
+        return this.sessionManager.addSession( clientSessionId );
+    }
+
+    removeSession( serverSessionId: string ): Promise<boolean> {
+        return this.sessionManager.removeSession( serverSessionId );
     }
 
     isInitialized = false;
 
-    private readonly authenticationService: SipxServerAuthenticationService;
-
-    protected readonly restTransport: AbstractServerRestAdapter;
+    protected readonly restServer: RestServer;
+    readonly sessionManager: SipxSessionManager;
 }

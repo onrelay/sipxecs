@@ -17,15 +17,3 @@ export const AuthorizationTypes = {
 } as const
 
 export type AuthorizationType = (typeof AuthorizationTypes)[keyof typeof AuthorizationTypes];
-
-export function authorizationTypeImplies( granted : AuthorizationType, required : AuthorizationType ) : boolean {
-
-    if( granted === required ) {
-        return true;
-    }
-
-    return granted === AuthorizationTypes.Write &&
-        ( required === AuthorizationTypes.Create ||
-          required === AuthorizationTypes.Update ||
-          required === AuthorizationTypes.Delete );
-}

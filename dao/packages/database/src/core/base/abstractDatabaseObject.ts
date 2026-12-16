@@ -665,52 +665,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
   }
 
 
-  setDatabaseAccess( databaseAccess : DatabaseAccess | undefined ) : void {
-
-      //log.traceIn("setDatabaseAccess()");
-
-      try { 
-        this._databaseAccess = databaseAccess;
-
-        const properties = this.properties();
-
-        properties.forEach( property => {
-  
-          if( property.type === PropertyTypes.Subdocument ) {
-  
-              const subdocumentProperty = property as SubdocumentProperty<DatabaseSubdocument>;
-  
-              if( subdocumentProperty.subdocument() != null ) {
-
-                subdocumentProperty.subdocument()!.setDatabaseAccess( databaseAccess ); 
-              }
-          }
-          else if( property.type === PropertyTypes.Subdocuments ) {
-          
-            const subdocumentsProperty = property as SubdocumentsProperty<DatabaseSubdocument>;
-  
-            const subdocuments = subdocumentsProperty.subdocuments();
-  
-            if( subdocuments != null ) {
-  
-              for( const subdocument of subdocuments.values() ) {
-  
-                subdocument.setDatabaseAccess( databaseAccess ); 
-              }
-            }
-          }
-
-        });
-
-        //log.traceOut("clearChanged()", result);
-  
-      } catch (error) {
-        log.warn("Error clearing changed properties for database object", error);
-  
-        throw new Error( (error as any).message );
-      }
-  }
-
   compareTo( other? : DatabaseObject ) : number {
 
       try {
@@ -1118,6 +1072,8 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
 
   abstract path() : string | undefined;
 
+  abstract namespace() : string;
+
   abstract uri() : string | undefined;
 
   abstract referenceHandle() : ReferenceHandle<DatabaseDocument> | undefined;
@@ -1177,8 +1133,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
   readonly name : TextProperty;
 
   readonly title: TextProperty;
-
-  protected _databaseAccess? : DatabaseAccess;
 
   private _isLoaded : boolean;
 

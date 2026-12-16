@@ -13,6 +13,7 @@ import { log } from "./genericDatabaseService";
 import { GenericDatabaseDocument } from "./genericDatabaseDocument";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseFactory } from "../spec/databaseFactory";
+import { NamespaceSeparator } from "@dao/authorization";
 
 export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject implements DatabaseSubdocument {
 
@@ -27,6 +28,13 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
     path() : string | undefined {
         return this.parentDocument().path();
+    }
+
+    namespace() : string {
+        if( this.parent == null ) {
+            throw new Error( "Subdocument has no parent object" );
+        }
+        return this.parent.namespace() + NamespaceSeparator + this.parentKey;
     }
 
     uri() : string | undefined {

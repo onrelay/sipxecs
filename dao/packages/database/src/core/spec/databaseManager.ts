@@ -8,8 +8,11 @@ import { DatabaseConverter } from "./databaseConverter";
 import { Database } from "./database";
 import { CollectionGroupDatabase } from "./collectionGroupDatabase";
 import { DatabaseFactory } from "./databaseFactory";
+import { DatabaseAccess } from "../impl/databaseAccess";
 
 export interface DatabaseManager {
+
+    databaseAccessForPath( databasePath: string ): DatabaseAccess | undefined;
 
     database( database : Database<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>>; // path key
     

@@ -19,7 +19,7 @@ export { Monitor } from "./types/monitor"
 export { Observable } from "./spec/observable"
 export { Observation, Observations } from "./defs/observations"
 export { Service } from "./spec/service"
-export { ServiceFactory } from "./impl/serviceFactory"
+export { AllSessions, ServiceFactory } from "./impl/serviceFactory"
 export { Target, Targets } from "./defs/target"
 export { Platform, Platforms } from "./defs/platform"
 
@@ -29,6 +29,6 @@ export { Language, Languages, LanguageName } from "./defs/language"
 export { StateMachine } from "./spec/stateMachine";
 export { State } from "./spec/state";
 export { AbstractStateMachine } from "./base/abstractStateMachine";
+export { AbstractAction } from "./base/abstractAction";
 export { AbstractState } from "./base/abstractState";
-
 

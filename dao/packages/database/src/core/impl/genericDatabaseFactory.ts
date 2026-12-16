@@ -25,7 +25,7 @@ import { SubdocumentPropertyImpl } from "../../properties/impl/subdocumentProper
 import { TemplatedPropertiesImpl } from "./templatedPropertiesImpl";
 import { PropertyDescriptorImpl } from "./propertyDescriptorImpl";
 import { DatabaseProperty } from "../spec/databaseProperty";
-import { databaseServiceFactory } from "./databaseServiceFactory";
+import { DatabaseService } from "../spec/databaseService";
 
 export class GenericDatabaseFactory implements DatabaseFactory {
 
@@ -42,7 +42,8 @@ export class GenericDatabaseFactory implements DatabaseFactory {
     constructor( 
         databasePlatform : DatabasePlatform,
         databaseName : string,
-        databaseManager : DatabaseManager ) {
+        databaseManager : DatabaseManager,
+        readonly databaseService: DatabaseService ) {
         
         log.traceIn( "constructor()");
 
@@ -58,7 +59,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
             databaseManager.setDatabaseFactory( this );
 
             const collectionsConfig = 
-                databaseServiceFactory!.get().context.configuration.config( 
+                this.databaseService.context.configuration.config(
                     databasePlatform + "." + databaseName, 
                     CollectionsConfigurationName ) as any;
 
@@ -119,7 +120,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
     databasePrefix() : string {
 
-        return databaseServiceFactory!.get().databasePrefix( this.databasePlatform,  this.databaseName );
+        return this.databaseService.databasePrefix( this.databasePlatform, this.databaseName );
     }
 
     // The path within the database, so without the platform and database name prefix.
@@ -1072,7 +1073,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
                 if( collectionGroup == null ) {
 
                     const collectionConfig = 
-                        databaseServiceFactory!.get().context.configuration.config( 
+                        this.databaseService.context.configuration.config(
                             CollectionsConfigurationName, collectionName ) as any;
 
                     if( !collectionConfig.rootCollection ) {
@@ -1108,7 +1109,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
                 if( collectionGroup == null ) {
 
                     const collectionConfig = 
-                        databaseServiceFactory!.get().context.configuration.config( 
+                        this.databaseService.context.configuration.config(
                             CollectionsConfigurationName, collectionName ) as any;
 
                     collectionGroup = new CollectionGroupDatabaseImpl<DatabaseDocument>(
@@ -1177,7 +1178,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
                 if( collection == null ) {
 
                     const collectionConfig = 
-                        databaseServiceFactory!.get().context.configuration.config( 
+                        this.databaseService.context.configuration.config(
                             CollectionsConfigurationName, collectionName ) as any;
 
                     if( !collectionConfig.rootCollection ) {
@@ -1213,7 +1214,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
                 if( collection == null ) {
 
                     const collectionConfig = 
-                        databaseServiceFactory!.get().context.configuration.config( 
+                        this.databaseService.context.configuration.config(
                             CollectionsConfigurationName, collectionName ) as any;
 
                     collection = new CollectionDatabaseImpl<DatabaseDocument>(

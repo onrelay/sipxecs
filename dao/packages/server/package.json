@@ -14,6 +14,7 @@
   "packageManager": "pnpm@10.14.0",
   "dependencies": {
     "@dao/authentication": "workspace:*",
+    "@dao/authorization": "workspace:*",
     "@dao/common": "workspace:*",
     "@dao/configuration": "workspace:*",
     "@dao/database": "workspace:*",

@@ -530,7 +530,7 @@ export class DatabaseObserverImpl<DerivedDocument extends DatabaseDocument>
                 return;
             }
 
-            const cacheReleaseSeconds = +configurationServiceFactory!.get().config(
+            const cacheReleaseSeconds = +configurationServiceFactory.get()!.config(
                 DatabasesConfigurationName, "cacheReleaseSeconds")!;
 
             if (isNaN(cacheReleaseSeconds)) {
