@@ -46,6 +46,7 @@ rm -rf $RPM_BUILD_ROOT
 %attr(755,root,root) %{_sysconfdir}/init.d/sipxwebrtc
 %attr(644,root,root) /usr/lib/systemd/system/sipxwebrtc.service
 %config(noreplace) %{_sysconfdir}/sipxpbx/sipxwebrtc.properties
+%{_sysconfdir}/sipxpbx/webrtc/*
 %{_datadir}/sipxecs/cfinputs/plugin.d/sipxwebrtc.cf
 %dir %attr(755,sipx,sipx) %{_datadir}/java/sipXecs/sipXwebrtc
 %{_datadir}/java/sipXecs/sipXwebrtc/sipXwebrtc-gateway.jar

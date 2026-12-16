@@ -8,7 +8,8 @@ EXTRA_DIST = \
 precommit : check
 	$(MAKE) sipxconfig-reset-integration-test plugin-reset-integration-test check-integration
 
-noinst_DATA = javac-test
+# No tests written yet: only compile when test sources exist (java.am fails on an empty test_SRC).
+noinst_DATA = $(if $(test_SRC),javac-test)
 
 webrtc_test_PKGS = \
 	$(sipxconfig_test_integration_PKGS)

@@ -1,4 +1,4 @@
-include $(top_srcdir)/../config/utility.am
+include $(top_srcdir)/config/utility.am
 
 EXTRA_DIST = \
 	$(conf_DATA:=.in)

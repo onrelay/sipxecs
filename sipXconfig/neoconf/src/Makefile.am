@@ -23,6 +23,7 @@ neoconf_RESOURCES = \
 	  -o -name 'verisignclass3ca' \
 	  -o -name '*.xml' \
 	  -o -name '*.jpg' \
+	  -o -name '*.png' \
 	  -o -name '*.xsd' \
 	\))
 
