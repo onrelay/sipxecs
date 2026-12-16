@@ -47,13 +47,43 @@ RUN cd /lib/systemd/system/sysinit.target.wants/ \
           /lib/systemd/system/sockets.target.wants/*initctl* \
           /lib/systemd/system/basic.target.wants/* \
           /lib/systemd/system/anaconda.target.wants/* \
- && systemctl set-default multi-user.target
+ && systemctl set-default multi-user.target \
+ && systemctl enable dbus.socket   # its enable link was just removed above; postgresql-setup needs D-Bus
 
 # Units that must not run in a privileged container: udev would act on the Docker VM's
 # devices, NetworkManager would take over eth0 from Docker, and kernel modules can't be
 # loaded. Masking holds even when the sipX RPMs later pull these packages in.
 # firewalld is installed only so sipxecs-setup's `systemctl stop/disable firewalld`
 # succeeds; masked, it never runs (sipX manages iptables itself).
+# php-fpm (required by sipxpbx) puts its socket in /run, a tmpfs. Docker Desktop's
+# LinuxKit kernel has no CONFIG_TMPFS_POSIX_ACL, so the stock `listen.acl_users`
+# makes php-fpm fail to start. Use owner/group/mode instead. www.conf is
+# %config(noreplace), so the change survives the sipX RPM install.
+RUN dnf -y install php-fpm \
+ && dnf clean all \
+ && sed -i -e 's/^listen.acl_users = /;listen.acl_users = /' \
+           -e 's/^;listen.owner = nobody/listen.owner = apache/' \
+           -e 's/^;listen.group = nobody/listen.group = apache/' \
+           -e 's/^;listen.mode = 0660/listen.mode = 0660/' /etc/php-fpm.d/www.conf \
+ && grep -q '^listen.owner = apache' /etc/php-fpm.d/www.conf
+
+# sshd: sipXconfig's Mongo health check and multi-node management ssh to this host
+# as sipx (sipxecs-setup writes the keys). Logins also need /run/nologin removed,
+# which is systemd-user-sessions' job, and the unit cleanup above dropped it.
+# rsyslog: cfengine's rsyslog_config edits /etc/sysconfig/rsyslog.
+# iptables: cfengine writes IPTABLES_MODULES (ip_conntrack_ftp/tftp) from
+# sipXconfig, and iptables.service fails when modprobe can't load them. Kernel
+# modules come from the host (Docker Desktop here), so make modprobe a no-op
+# for those. The firewall rules still apply.
+RUN dnf -y install openssh-server rsyslog \
+ && dnf clean all \
+ && systemctl enable sshd.service rsyslog.service \
+ && systemctl add-wants multi-user.target systemd-user-sessions.service \
+ && printf '%s\n' '# Container: kernel modules come from the host; modprobe cannot load them.' \
+      'install ip_conntrack_ftp /bin/true' 'install ip_conntrack_tftp /bin/true' \
+      'install nf_conntrack_ftp /bin/true' 'install nf_conntrack_tftp /bin/true' \
+      > /etc/modprobe.d/sipxecs-container.conf
+
 RUN dnf -y install firewalld \
  && dnf clean all \
  && systemctl mask firewalld.service \
@@ -61,6 +91,11 @@ RUN dnf -y install firewalld \
         systemd-udev-trigger.service systemd-udev-settle.service \
         systemd-modules-load.service \
         NetworkManager.service NetworkManager-wait-online.service NetworkManager-dispatcher.service
+
+# DNS: put sipX's named ahead of Docker's resolver (see sipxecs-resolv.sh).
+COPY --chmod=755 sipxecs-resolv.sh /usr/local/sbin/sipxecs-resolv.sh
+COPY sipxecs-resolv.service /etc/systemd/system/sipxecs-resolv.service
+RUN systemctl enable sipxecs-resolv.service
 
 WORKDIR /src/sipxecs
 STOPSIGNAL SIGRTMIN+3

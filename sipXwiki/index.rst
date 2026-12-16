@@ -13,6 +13,7 @@ sipXcom Documentation
    installing
    upgrading
    building   
+   docker
    setupscript
    webui
    customization

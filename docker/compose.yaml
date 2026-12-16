@@ -26,13 +26,33 @@ services:
       - dnf-cache:/var/cache/dnf
       - mock-cache:/var/cache/mock
     ports:
-      - "8080:80"             # sipXconfig (http)
-      - "8443:443"            # sipXconfig (https)
+      # Web on the same port numbers as a server: sipXconfig is on 443 until MBX
+      # moves it to 8443 and takes 80/443 for itself.
+      - "80:80/tcp"
+      - "443:443/tcp"
+      - "8443:8443/tcp"
       - "5060:5060/udp"       # SIP
       - "5060:5060/tcp"
       - "5061:5061/tcp"       # SIP TLS
-      - "30000-30099:30000-30099/udp"   # RTP (small slice of the sipXrelay range)
+      - "5080-5081:5080-5081/udp"   # sipXbridge (SBC / ITSP side)
+      - "5080-5081:5080-5081/tcp"
+      - "30000-32000:30000-32000/udp"   # RTP: MBX default media relay range (sipX default ends at 31000)
+      # MBX (same as the GCP firewall rules)
+      - "18443-18445:18443-18445/tcp"   # MBX admin, Twilio SMS webhook, API
+      - "20030-20032:20030-20032/tcp"   # MBX gateway
+    networks:
+      default:
+        # Pinned so sipXconfig's NAT settings survive a recreate: Intranet Subnets
+        # 172.18.0.2/32, and every client arriving from the gateway 172.18.0.1.
+        ipv4_address: 172.18.0.2
     restart: unless-stopped
+
+networks:
+  default:                    # keeps the project network name, sipxecs_default
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
+          gateway: 172.18.0.1
 
 volumes:
   dnf-cache:

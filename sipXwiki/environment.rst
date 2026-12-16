@@ -10,7 +10,7 @@ Recent sipXcom RPMs will only install on Rocky Linux 9.x with x86_64 architectur
 
 Both physical servers and dedicated cloud images are supported. 
 
-Docker images may be used for builds, but have not been verified as an execution environment.
+Docker containers can be used for builds and local testing, see :ref:`Docker <docker>`.
 
 Hardware Platform
 ---------------------
@@ -61,16 +61,8 @@ The following is a recommended hardware configuration:
 Docker
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-SipXecs open source project RPMs can be built on Docker images, but has not yet been debugged or validated to exectute in Docker containers.
-Contributors are of course welcome to try and suggest corresponding pull requests.
-
-To build RPMs on Docker container add the following image:
-
-  .. code-block:: bash
-
-    docker run -it --hostname=sipxecs --name sipxecs-rocky-linux-9 --privileged \
-        --env=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-        --runtime=runc -d rockylinux:9
+sipXcom can be built and run for local testing in a Rocky Linux 9 container. Running it in
+server containers has not been validated yet. See :ref:`Docker <docker>`.
 
 
 System Preparation

@@ -1,0 +1,11 @@
+[Unit]
+Description=Point resolv.conf at sipX named first (container)
+DefaultDependencies=no
+Before=network.target named.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sipxecs-resolv.sh
+
+[Install]
+WantedBy=multi-user.target
