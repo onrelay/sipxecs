@@ -224,7 +224,7 @@ export class PropertyDescriptorImpl<Property extends DatabaseProperty<any>> exte
 
 
     fromRecord(record: DatabaseRecord): void {
-        log.traceIn("fromRecord()", record);
+        log.traceIn("fromRecord()");
     
         try {
 
@@ -232,7 +232,9 @@ export class PropertyDescriptorImpl<Property extends DatabaseProperty<any>> exte
 
           this.updateProperties( this.propertyType.value(), record );
     
-          log.traceOut("fromRecord()", this);
+          if( log.traceEnabled() ) {
+            log.traceOut("fromRecord()", this.toString());
+          }
     
         } catch (error) {
     
@@ -244,7 +246,6 @@ export class PropertyDescriptorImpl<Property extends DatabaseProperty<any>> exte
 
     protected async updateProperties( propertyType? : PropertyType, data? : any )  : Promise<void> {
 
-        //log.traceIn("updateProperties()", {propertyType}, {data} );
     
         try {
 

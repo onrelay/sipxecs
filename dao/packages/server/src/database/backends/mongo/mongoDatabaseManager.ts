@@ -186,7 +186,6 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
                 throw new Error( "Mismatch with record uri: " + recordUri );
             }
 
-            //log.traceOut( "databaseRecord()", recordUri, documentRecord );
             return documentRecord;
             
         } catch( error ) {
@@ -762,7 +761,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
     private includeUri( uri : string, documentRecord : DatabaseRecord ) : BSON.Document {
 
-        log.traceIn( "includeUri()", uri, documentRecord );
+        log.traceIn( "includeUri()", uri );
 
         try {
             const bsonDocument = documentRecord as BSON.Document;
@@ -780,7 +779,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             bsonDocument._query = this.databaseFactory().decodeUriQuery( uri );
 
-            log.traceOut( "includeUri()", bsonDocument);
+            log.traceOut( "includeUri()", uri );
 
             return bsonDocument;
 
@@ -794,11 +793,11 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
     private stripUri( bsonDocument : BSON.Document, collectionName : string ) : [string,DatabaseRecord] {
         
-        log.traceIn( "stripUri()", bsonDocument );
+        log.traceIn( "stripUri()", collectionName );
 
         try {
             if( bsonDocument._id == null ) {
-                throw new Error( "Document record has no _id field: " + bsonDocument );
+                throw new Error( "Document record has no _id field" );
             }
 
             let uri : string;
@@ -806,7 +805,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
             if( this.nestedCollections ) {
 
                 if( bsonDocument._collection == null ) {
-                    throw new Error( "Document record has no _collection field: " + bsonDocument );
+                    throw new Error( "Document record has no _collection field" );
                 }
 
                 uri = bsonDocument._collection + "/" + bsonDocument._id;
@@ -829,7 +828,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
             const documentRecord = bsonDocument as DatabaseRecord;
             documentRecord.path = this.databaseFactory().uriToPath( uri );
 
-            log.traceOut( "stripUri()", documentRecord );
+            log.traceOut( "stripUri()", uri );
             return [uri, documentRecord];
 
         } catch( error ) {

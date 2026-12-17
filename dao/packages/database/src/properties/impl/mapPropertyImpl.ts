@@ -90,7 +90,13 @@ export class MapPropertyImpl<Data extends Object> extends AbstractDatabaseProper
     
             Object.keys(map).forEach( key => {
     
-                this._map!.set( key, JSON.parse( map[key] ) as Data );
+                let entry: Data;
+                try {
+                    entry = JSON.parse( map[key] ) as Data;
+                } catch {
+                    throw new Error( "Invalid JSON in map property" );
+                }
+                this._map!.set( key, entry );
             });
         }
     }

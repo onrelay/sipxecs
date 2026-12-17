@@ -693,6 +693,230 @@ test( "sipX users use JSON CRUD with username IDs and retain credentials", async
     }
 } );
 
+test( "database logging call sites stringify documents only when logging is enabled", async () => {
+    const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
+    const service = new database.GenericDatabaseService(
+        { ...context, configuration }, undefined, { symmetricCipher: { isEncrypted: () => false } }
+    );
+    const manager = new sipxRestDatabase.SipxRestDatabaseManager( { baseUrl: "https://localhost" } );
+    const factory = new database.GenericDatabaseFactory( database.DatabasePlatforms.Rest, "sipx", manager, service );
+    const users = factory.collectionDatabaseFromDocumentName( "sipxUser" );
+    const user = factory.newDocumentFromUri( "/rest/sipx/users/example?name=sipxUser" );
+    const otherUser = factory.newDocumentFromUri( "/rest/sipx/users/other?name=sipxUser" );
+    user.toString = () => "example-summary";
+    otherUser.toString = () => "other-summary";
+    const logger = database.log;
+    const original = {
+        traceEnabled: logger.traceEnabled, debugEnabled: logger.debugEnabled,
+        traceIn: logger.traceIn, traceOut: logger.traceOut, debug: logger.debug
+    };
+    const entries = [];
+    logger.traceEnabled = () => true;
+    logger.debugEnabled = () => true;
+    logger.traceIn = ( ...parameters ) => entries.push( parameters );
+    logger.traceOut = ( ...parameters ) => entries.push( parameters );
+    logger.debug = ( ...parameters ) => entries.push( parameters );
+    try {
+        const monitor = { onNotify: async () => {} };
+        const documents = new Map( [["example", user], ["other", otherUser]] );
+        await users.notifyMonitor( monitor, common.Observations.Create, documents );
+        const input = entries.find( entry => entry[1] === "notifyMonitor()" && entry[4]?.databaseDocuments );
+        const output = entries.find( entry => entry[1] === "notifyMonitor()" && entry[2]?.result );
+        assert.deepEqual( [...input[4].databaseDocuments], [["example", "example-summary"], ["other", "other-summary"]] );
+        assert.deepEqual( [...output[2].result], [["example", "example-summary"], ["other", "other-summary"]] );
+
+        entries.length = 0;
+        await users.notifyMonitor( monitor, common.Observations.Create, new Map( [["example", user]] ) );
+        assert.equal( entries.find( entry => entry[2]?.resultDocument )?.[2].resultDocument, "example-summary" );
+
+        entries.length = 0;
+        await user.groups.onNotify( users, "unused", undefined, user );
+        await user.groups.onNotify( users, "unused", undefined, documents );
+        await user.groups.onNotify( users, "unused", undefined, { pin: "private-record" } );
+        await user.groups.onNotify( users, "unused", undefined, new Map( [["example", { pin: "private-record" }]] ) );
+        const notifications = entries.filter( entry => entry[0] === "onNotify()" && entry.length === 4 );
+        assert.equal( notifications[0][3], "example-summary" );
+        assert.deepEqual( [...notifications[1][3]], [["example", "example-summary"], ["other", "other-summary"]] );
+        assert.equal( notifications[2][3], "[non-document payload]" );
+        assert.deepEqual( [...notifications[3][3]], [["example", "[non-document payload]"]] );
+
+        user.toString = () => { throw new Error( "Disabled logging formatted a document" ); };
+        logger.traceEnabled = () => false;
+        logger.debugEnabled = () => false;
+        await users.notifyMonitor( monitor, common.Observations.Create, new Map( [["example", user]] ) );
+        await user.groups.onNotify( users, "unused", undefined, user );
+    } finally {
+        Object.assign( logger, original );
+    }
+} );
+
+test( "database record and serialized document payloads are not included in logs or conversion errors", async () => {
+    const mongoModule = await server.ssrLoadModule(
+        source( "dao/packages/server/src/database/backends/mongo/mongoDatabaseManager.ts" )
+    );
+    const firestoreModule = await server.ssrLoadModule(
+        source( "dao/packages/database/src/backends/firestore/abstractFirestoreDatabaseManager.ts" )
+    );
+    const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
+    const service = new database.GenericDatabaseService(
+        { ...context, configuration }, undefined, { symmetricCipher: { isEncrypted: () => false } }
+    );
+    const manager = new sipxRestDatabase.SipxRestDatabaseManager( { baseUrl: "https://localhost" } );
+    const factory = new database.GenericDatabaseFactory( database.DatabasePlatforms.Rest, "sipx", manager, service );
+    const user = factory.newDocumentFromUri( "/rest/sipx/users/example?name=sipxUser" );
+    const logger = database.log;
+    const original = {
+        traceIn: logger.traceIn, traceOut: logger.traceOut, warn: logger.warn
+    };
+    const entries = [];
+    logger.traceIn = ( ...parameters ) => entries.push( parameters );
+    logger.traceOut = ( ...parameters ) => entries.push( parameters );
+    logger.warn = ( ...parameters ) => entries.push( parameters );
+    const secret = "private-record-content";
+    try {
+        const descriptor = new database.PropertyDescriptorImpl( user, "descriptor" );
+        descriptor.fromRecord( { unrelated: secret } );
+        assert.deepEqual( entries.find( entry => entry[0] === "fromRecord()" ), ["fromRecord()"] );
+        assert.throws( () => descriptor.fromJson( '{"secret":"' + secret + '",}' ),
+            error => error.message === "Invalid database object JSON" );
+        descriptor.extraMap = new database.MapPropertyImpl( descriptor, database.PropertyTypes.Map );
+        assert.throws( () => descriptor.fromJson( JSON.stringify( {
+            extraMap: { item: '{"secret":"' + secret + '",}' }
+        } ) ), /Invalid JSON in map property/ );
+        user.fromXml( "<user><userName>example</userName><pin>" + secret + "</pin></user>" );
+        assert.match( user.toXml(), /private-record-content/ );
+        user.fromJson( JSON.stringify( { id: 42, userName: "example", pintoken: secret } ) );
+        assert.match( await user.toJson(), /private-record-content/ );
+        user.definition = new database.DefinitionPropertyImpl( user, "example", {} );
+        user.definition.fromRecord( { definition: { secret } } );
+
+        const firestoreManager = new firestoreModule.AbstractFirestoreDatabaseManager( {
+            clientEncryption: false, useArchive: false, converter: {}, firebase: {}
+        } );
+        firestoreManager.requireAuthorization = () => {};
+        firestoreManager.databaseRecordQuery = () => ( {
+            get: async () => ( { docs: [{ data: () => ( { secret, toString: () => secret } ) }] } )
+        } );
+        const firestoreResult = await firestoreManager.database( { collectionName: () => "users" } );
+        assert.equal( firestoreResult.size, 0 );
+        assert.ok( entries.some( entry => entry[0] === "Missing path in document" && entry[1] === "users" ) );
+
+        const configManager = new database.ConfigurationDatabaseManagerImpl();
+        configManager.setDatabaseFactory( { documentFromRecord: async () => undefined } );
+        const configRecord = { path: "/configuration/example", secret, toString: () => secret };
+        await assert.rejects( configManager.loadConfigDocument( configRecord ),
+            error => error.message === "Could not read document from path: /configuration/example" );
+        await assert.rejects( configManager.loadConfigDocument( JSON.stringify( configRecord ) ),
+            /Could not read document from path/ );
+
+        const mongoManager = new mongoModule.MongoDatabaseManager( {
+            uri: "mongodb://localhost", databaseName: "test", clientEncryption: false,
+            useArchive: false, converter: {}, nestedCollections: false
+        } );
+        mongoManager.setDatabaseFactory( {
+            documentId: () => "507f1f77bcf86cd799439011",
+            decodeUriQuery: () => undefined,
+            uriFromCollectionName: ( collection, id ) => "/" + collection + "/" + id,
+            uriToPath: uri => uri
+        } );
+        const bsonDocument = mongoManager.includeUri( "/users/507f1f77bcf86cd799439011", { secret } );
+        const [uri, restored] = mongoManager.stripUri( bsonDocument, "users" );
+        assert.equal( uri, "/users/507f1f77bcf86cd799439011" );
+        assert.equal( restored.secret, secret );
+        assert.throws( () => mongoManager.stripUri( { secret, toString: () => secret }, "users" ),
+            error => error.message === "Document record has no _id field" );
+        mongoManager.nestedCollections = true;
+        assert.throws( () => mongoManager.stripUri( { _id: "id", secret, toString: () => secret }, "users" ),
+            error => error.message === "Document record has no _collection field" );
+
+        assert.doesNotMatch( entries.flat().map( value =>
+            value instanceof Error ? value.message : JSON.stringify( value ) ).join( " " ), /private-record-content/ );
+    } finally {
+        Object.assign( logger, original );
+    }
+} );
+
+test( "database object and property logging masks password properties", () => {
+    const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
+    const service = new database.GenericDatabaseService(
+        { ...context, configuration }, undefined, { symmetricCipher: { isEncrypted: () => false } }
+    );
+    const manager = new sipxRestDatabase.SipxRestDatabaseManager( { baseUrl: "https://localhost" } );
+    const factory = new database.GenericDatabaseFactory( database.DatabasePlatforms.Rest, "sipx", manager, service );
+    const user = factory.newDocumentFromUri( "/rest/sipx/users/example?name=sipxUser" );
+    user.fromJson( JSON.stringify( {
+        id: 42, userName: "example", firstName: "Example", pintoken: "private-pin",
+        sipPassword: "private-sip", voicemailPin: "private-voicemail",
+        userProfile: { jobTitle: "Engineer", homeAddress: { city: "Example City" } },
+        groups: [{ id: 13, name: "staff" }]
+    } ) );
+    class SecretSubdocument extends database.GenericDatabaseSubdocument {
+        constructor( parent, parentKey ) {
+            super( "secret", parent, parentKey );
+            this.secret = new database.TextPropertyImpl( this, database.TextTypes.Password );
+            this.secret.setValue( "private-nested" );
+        }
+    }
+    user.secretSubdocument = new database.SubdocumentPropertyImpl(
+        user, () => new SecretSubdocument( user, "secretSubdocument" )
+    );
+    user.secretSubdocuments = new database.SubdocumentsPropertyImpl(
+        user, () => new SecretSubdocument( user, "secretSubdocuments" )
+    );
+    user.secretSubdocuments.setSubdocument( user.secretSubdocuments.newSubdocument() );
+
+    assert.equal( user.pin.toString(), "*****" );
+    assert.equal( user.firstName.toString(), '"Example"' );
+    const description = user.toString();
+    assert.match( description, /pin: \*\*\*\*\*/ );
+    assert.match( description, /sipPassword: \*\*\*\*\*/ );
+    assert.match( description, /voicemailPin: \*\*\*\*\*/ );
+    assert.match( description, /jobTitle: "Engineer"/ );
+    assert.match( description, /city: "Example City"/ );
+    assert.match( description, /groups: \{.*13/ );
+    assert.match( description, /secretSubdocument: SecretSubdocument \{[^}]*secret: \*\*\*\*\*/ );
+    assert.match( description, /secretSubdocuments: \{[^}]*secret: \*\*\*\*\*/ );
+    assert.doesNotMatch( description, /private-pin|private-sip|private-voicemail|private-nested|_previousValues/ );
+
+    const captured = [];
+    const originalConsole = { error: console.error, warn: console.warn, info: console.info, debug: console.debug };
+    for( const method of Object.keys( originalConsole ) ) {
+        console[method] = ( ...parameters ) => captured.push( parameters );
+    }
+    try {
+        const logger = common.LoggerFactory.logger( "password-logging-test", common.LogLevels.Trace );
+        const error = new Error( "unchanged error" );
+        const nested = { user, properties: [user.pin], map: new Map( [["password", user.sipPassword]] ) };
+        nested.circular = nested;
+        logger.error( "error", user.pin, error );
+        logger.warn( "warn", nested );
+        logger.info( "info", user );
+        logger.debug( "debug", user.pin );
+        logger.traceIn( "trace", user );
+        logger.traceOut( "trace", user );
+        logger.traceInOut( "trace", user );
+        assert.equal( captured.length, 7 );
+        assert.equal( captured[0][3], "*****" );
+        assert.equal( captured[0][4], error );
+        assert.equal( captured[1][3].user, description );
+        assert.deepEqual( captured[1][3].properties, ["*****"] );
+        assert.equal( captured[1][3].map.get( "password" ), "*****" );
+        assert.equal( captured[1][3].circular, captured[1][3] );
+        assert.equal( nested.user, user );
+        assert.equal( captured[2][3], description );
+        assert.equal( captured[3][3], "*****" );
+        for( const entry of captured.slice( 4 ) ) {
+            assert.equal( entry[4], description );
+        }
+    } finally {
+        Object.assign( console, originalConsole );
+    }
+
+    user.pin.value = () => { throw new Error( "Password should not be read for logging" ); };
+    assert.equal( user.pin.toString(), "*****" );
+    assert.doesNotThrow( () => user.toString() );
+} );
+
 test( "sipX user profile and addresses survive REST and document record conversion", async () => {
     const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
     const service = new database.GenericDatabaseService(

@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable } from "@dao/common";
+import { AbstractObservable, LogRepresentation } from "@dao/common";
 import { DatabaseObject } from "../spec/databaseObject";
 import { PropertiesSelector } from "../types/propertiesSelector";
 import { PropertyType, PropertyTypes } from "../defs/propertyType";
@@ -28,6 +28,15 @@ import { DatabaseFactory } from "../spec/databaseFactory";
 
 
 export abstract class AbstractDatabaseObject extends AbstractObservable implements DatabaseObject {
+
+  [LogRepresentation]() : string {
+    return this.toString();
+  }
+
+  toString() : string {
+    const properties = Array.from( this.properties(), ([key, property]) => key + ": " + property.toString() );
+    return this.constructor.name + " { " + properties.join( ", " ) + " }";
+  }
 
   constructor( name : string, parent? : DatabaseObject ) {
 
@@ -61,7 +70,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
   }
 
   fromRecord(record: DatabaseRecord): void {
-    //log.traceIn("fromRecord()", data);
 
     try {
 
@@ -107,7 +115,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
         }
       }
 
-      //log.traceOut("toRecord()", data)
       return record;
 
     } catch (error) {
@@ -126,7 +133,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
 
       const json = JSON.stringify( record );
 
-      //log.traceOut("toJson()", json );
       return json;
 
     } catch (error) {
@@ -139,14 +145,16 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
 
   fromJson( json : string ) : void {
 
-    //log.traceIn("fromJson()", json );
-
     try {
-      const data = JSON.parse( json );
+      let data: unknown;
+      try {
+        data = JSON.parse( json );
+      } catch {
+        throw new Error( "Invalid database object JSON" );
+      }
 
-      this.fromRecord( data );
+      this.fromRecord( data as DatabaseRecord );
 
-      //log.traceOut("fromJson()", json );
     } catch (error) {
       log.warn("fromJson()", "Error reading database object from json string", error);
 

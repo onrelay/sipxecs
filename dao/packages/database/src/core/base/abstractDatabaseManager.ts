@@ -222,7 +222,10 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                 } ) );
             }
 
-            log.traceOut( "("+collectionDatabase.collectionName()+")", "documents()", initialResult );
+            if( log.traceEnabled() ) {
+                log.traceOut( "("+collectionDatabase.collectionName()+")", "documents()",
+                    new Map( Array.from( initialResult, ([key, document]) => [key, document.toString()] ) ) );
+            }
             return initialResult;
             
         } catch( error ) {
@@ -743,7 +746,6 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
             
             let documentRecord = await databaseDocument.toRecord();
 
-            //log.debug( "("+collectionDatabase.collectionName()+")", "documentData", documentData );
 
             await this.createDocumentRecord( databaseDocument.uri(), documentRecord );
 
@@ -836,7 +838,6 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
             
             documentRecord = await databaseDocument.toRecord( force );
 
-            //log.debug( "("+collectionDatabase.collectionName()+")", {documentRecord} );
 
             await this.updateDocumentRecord( databaseDocument.uri(), documentRecord );
 
@@ -914,7 +915,6 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             let documentRecord = await databaseDocument.toRecord();
 
-            //log.debug( "("+collectionDatabase.collectionName()+")", "documentData", documentData );
 
             await this.updateDocumentRecord( databaseDocument.uri(), documentRecord );
 

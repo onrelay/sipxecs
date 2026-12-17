@@ -6,6 +6,7 @@ export { AbstractLogger } from "./base/abstractLogger"
 export { Logger, LoggingConfigurationName, LogLevelConfigurationKey, DefaultLogLevelConfigurationKey } from "./spec/logger"
 export { LoggerFactory } from "./impl/loggerFactory"
 export { LogLevel, LogLevels } from "./defs/logLevel"
+export { LogRepresentation, LogRepresentable } from "./spec/logRepresentation"
 
 export { AbstractTranslator } from "./base/abstractTranslator"
 export { Translator } from "./spec/translator"

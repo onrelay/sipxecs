@@ -746,7 +746,6 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
     async documentFromRecord( uri: string, record: DatabaseRecord): Promise<DatabaseDocument | undefined> {
 
-        //log.traceIn("documentFromRecord()", data);
 
         try {
 
@@ -980,7 +979,9 @@ export class GenericDatabaseFactory implements DatabaseFactory {
     newTemplatedDocument( template: Template<TemplatedDocument> ) : DatabaseDocument {
 
         try {
-            log.traceIn("newTemplatedDocument()", {template} );
+            if( log.traceEnabled() ) {
+                log.traceIn("newTemplatedDocument()", {template: template.toString()} );
+            }
 
             const owner = template.instanceOwner.emptyDocument()!;
 
@@ -1007,7 +1008,9 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
             newDocument.template.setDocument( template.referenceHandle() as ReferenceHandle<Template<TemplatedDocument>> );
 
-            log.traceOut("newTemplatedDocument()", {newDocument}, newDocument.template.value() ); 
+            if( log.traceEnabled() ) {
+                log.traceOut("newTemplatedDocument()", {newDocument: newDocument.toString()}, newDocument.template.value()?.uri );
+            }
             return newDocument;
 
         } catch (error) {

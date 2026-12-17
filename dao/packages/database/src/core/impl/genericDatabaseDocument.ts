@@ -1147,7 +1147,9 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
     async duplicate() : Promise<DatabaseDocument> {
 
-        log.traceIn( "("+this.collectionDatabase.collectionName()+")", "duplicate()", this );
+        if( log.traceEnabled() ) {
+            log.traceIn( "("+this.collectionDatabase.collectionName()+")", "duplicate()", this.toString() );
+        }
 
         try {
             const copy = 
@@ -1156,7 +1158,9 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             await copy.copyProperties( this );  // Ensures deep copy
 
-            log.traceOut( "("+this.collectionDatabase.collectionName()+")", "duplicate()", copy );
+            if( log.traceEnabled() ) {
+                log.traceOut( "("+this.collectionDatabase.collectionName()+")", "duplicate()", copy.toString() );
+            }
             return copy;
 
         } catch( error ) {
@@ -1219,7 +1223,9 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
     }
 
     private async updateDatabaseSubscription(): Promise<void> {
-        log.traceIn("(" + this.collectionDatabase.collectionName()+ ")", "updateDatabaseSubscription()", this);
+        if( log.traceEnabled() ) {
+            log.traceIn("(" + this.collectionDatabase.collectionName()+ ")", "updateDatabaseSubscription()", this.toString());
+        }
 
         try {
             const uri = this.uri();
@@ -1279,7 +1285,9 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         objectId: string | null | undefined,
         object: object | null | undefined): Promise<void> => {
 
-        log.traceIn( "onNotifyDocumentChange()", this, observation, objectId );
+        if( log.traceEnabled() ) {
+            log.traceIn( "onNotifyDocumentChange()", this.toString(), observation, objectId );
+        }
   
         try {
 
@@ -1304,13 +1312,14 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
   
         } catch( error ) {
             
-            log.warn( "onNotifyDocumentChange()", "Error notifying database handle", this, error );
+            if( log.warnEnabled() ) {
+                log.warn( "onNotifyDocumentChange()", "Error notifying database handle", this.toString(), error );
+            }
         }
     }
 
 
     fromRecord(record: DatabaseRecord): void {
-        //log.traceIn("fromRecord()", data);
 
         try {
 

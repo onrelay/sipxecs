@@ -73,7 +73,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
                             this.databaseFactory().uriFromDatabasePath( documentData.path, this );
 
                         if( documentPath == null ) {
-                            log.warn( "Missing path in document: " + documentData );
+                            log.warn( "Missing path in document", database.collectionName() );
                         }
                         else {
 

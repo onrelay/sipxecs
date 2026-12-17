@@ -332,7 +332,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
     }
 
     async loadConfigDocument( data : any ) : Promise<DatabaseDocument> {
-        log.traceIn( "loadConfigDocument()", {data} );
+        log.traceIn( "loadConfigDocument()" );
 
         try {
 
@@ -362,7 +362,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
                 documentData.path, documentData ) as DatabaseDocument;
 
             if( databaseDocument == null ) {
-                throw new Error( "Could not read document from data: " + documentData );
+                throw new Error( "Could not read document from path: " + documentData.path );
             }
 
             await (databaseDocument as GenericDatabaseDocument).onRead();

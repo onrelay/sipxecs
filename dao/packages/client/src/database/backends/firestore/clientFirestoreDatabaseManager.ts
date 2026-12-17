@@ -247,7 +247,6 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
             const collectionDocumentMonitor = await this.collectionReference( collectionDatabase ).doc( documentId ).onSnapshot( 
                 async (documentData: { exists: null; data: () => any; id: string; }) => {
 
-                //log.debug( "("+collectionDatabase.collectionName()+")", "monitorDocument()", "snapshot", documentData );
 
                 try {
                     if( documentData.exists != null && !documentData.exists ) {

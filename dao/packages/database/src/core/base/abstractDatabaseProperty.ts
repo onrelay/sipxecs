@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable, Language, Monitor, NamespaceSeparator, Observation, Observations } from "@dao/common";
+import { AbstractObservable, Language, LogRepresentation, Monitor, NamespaceSeparator, Observation, Observations } from "@dao/common";
 import { DatabaseProperty } from "../spec/databaseProperty";
 import { DatabaseObject } from "../spec/databaseObject";
 import { PropertyType } from "../defs/propertyType";
@@ -8,8 +8,48 @@ import { log } from "../impl/genericDatabaseService";
 import { AbstractDatabaseObject } from "./abstractDatabaseObject";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseFactory } from "../spec/databaseFactory";
+import { ReferenceHandle } from "../impl/referenceHandle";
 
 export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable implements DatabaseProperty<Value> {
+
+    [LogRepresentation]() : string {
+        return this.toString();
+    }
+
+    toString() : string {
+        if( this.encryptedData() != null ) {
+            return "[encrypted]";
+        }
+        return AbstractDatabaseProperty.formatValue( this.value(), new WeakSet<object>() );
+    }
+
+    private static formatValue( value: unknown, seen: WeakSet<object> ): string {
+        if( value == null || typeof value !== "object" ) {
+            return typeof value === "string" ? JSON.stringify( value ) : String( value );
+        }
+        if( value instanceof AbstractDatabaseObject ) {
+            return value.toString();
+        }
+        if( value instanceof ReferenceHandle ) {
+            return JSON.stringify( value.uri );
+        }
+        if( value instanceof Date ) {
+            return Number.isNaN( value.getTime() ) ? "Invalid Date" : value.toISOString();
+        }
+        if( seen.has( value ) ) {
+            return "[circular]";
+        }
+        seen.add( value );
+        if( Array.isArray( value ) ) {
+            return "[" + value.map( entry => AbstractDatabaseProperty.formatValue( entry, seen ) ).join( ", " ) + "]";
+        }
+        if( value instanceof Map ) {
+            return "{" + Array.from( value, ([key, entry]) =>
+                AbstractDatabaseProperty.formatValue( key, seen ) + ": " +
+                AbstractDatabaseProperty.formatValue( entry, seen ) ).join( ", " ) + "}";
+        }
+        return "[" + (value.constructor?.name ?? "Object") + "]";
+    }
 
     constructor( parent : DatabaseObject, type : PropertyType ) {
         

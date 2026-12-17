@@ -90,7 +90,11 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
 
     protected async notifyMonitor( monitor : Monitor, observation : Observation, databaseDocuments : Map<string,DerivedDocument> ) : Promise<void> {
     
-        log.traceIn("(" + this.collectionName()+ ")", "notifyMonitor()", {monitor}, {observation}, {databaseDocuments} );
+        if( log.traceEnabled() ) {
+            log.traceIn("(" + this.collectionName()+ ")", "notifyMonitor()", {monitor}, {observation}, {
+                databaseDocuments: new Map( Array.from( databaseDocuments, ([key, document]) => [key, document.toString()] ) )
+            } );
+        }
 
         try {
             if( monitor.onNotify != null ) {
@@ -106,7 +110,9 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
 
                         const filteredDocument = databaseDocuments.get( this.documentCacheKeyFromUri( filteredObjectId ) );
 
-                        log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {filteredDocument});
+                        if( log.debugEnabled() ) {
+                            log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {filteredDocument: filteredDocument?.toString()});
+                        }
 
                         if( filteredDocument != null ) {
                             result.set( filteredObjectId, filteredDocument );
@@ -123,13 +129,19 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
 
                     await monitor.onNotify( this, observation, resultDocument.uri(), resultDocument  );
 
-                    log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {resultDocument} );
+                    if( log.debugEnabled() ) {
+                        log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {resultDocument: resultDocument.toString()} );
+                    }
 
                 }
                 else {
                     await monitor.onNotify( this, observation, this.uri(), result  );
 
-                    log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {result} );
+                    if( log.debugEnabled() ) {
+                        log.debug("(" + this.collectionName()+ ")", "notifyMonitor()", {
+                            result: new Map( Array.from( result, ([key, document]) => [key, document.toString()] ) )
+                        } );
+                    }
                 }
             } 
 

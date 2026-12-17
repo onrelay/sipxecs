@@ -163,7 +163,7 @@ export class DefinitionPropertyImpl<Definition extends string>
 
             if ( !(typeof data === 'string') ) {
 
-                log.warn( "Unrecognized type for definition", data );
+                log.warn( "Unrecognized type for definition", typeof data );
                 this._value = undefined;
                 return;
             }

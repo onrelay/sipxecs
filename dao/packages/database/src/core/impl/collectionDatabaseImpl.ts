@@ -704,7 +704,6 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
     fromRecord( record : DatabaseRecord ) : DerivedDocument {
 
-        //log.traceIn( "("+this.collectionName()+")", "fromRecord()", data );
 
         try {
 

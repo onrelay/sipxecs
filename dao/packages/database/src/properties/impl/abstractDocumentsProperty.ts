@@ -2,6 +2,7 @@ import { DatabaseRecord } from "../../core/types/databaseRecord";
 import { AuthorizationTypes, ListSeparator, Monitor, Observable, Observation, Observations } from "@dao/common";
 import { GenericDatabaseDocument } from "../../core/impl/genericDatabaseDocument";
 import { AbstractDatabaseProperty } from "../../core/base/abstractDatabaseProperty";
+import { AbstractDatabaseObject } from "../../core/base/abstractDatabaseObject";
 import { Database } from "../../core/spec/database";
 import { DatabaseDocument } from "../../core/spec/databaseDocument";
 import { DatabaseObject } from "../../core/spec/databaseObject";
@@ -435,7 +436,9 @@ export abstract class AbstractDocumentsProperty<DerivedDocument extends Database
        log.traceIn( "setDocument()", referenceHandle.referenceHandleTitle );
 
         try {
-            log.debug( "setDocument()", {referenceHandle} );
+            if( log.debugEnabled() ) {
+                log.debug( "setDocument()", {uri: referenceHandle.uri} );
+            }
 
             const oldHandles = this.handles();
 
@@ -924,7 +927,13 @@ export abstract class AbstractDocumentsProperty<DerivedDocument extends Database
         objectId?: string,
         object?: any): Promise<void> => {
 
-        log.traceIn("onNotify()", observation, objectId, object);
+        if( log.traceEnabled() ) {
+            const loggedObject = object instanceof AbstractDatabaseObject ? object.toString() :
+                object instanceof Map ? new Map( Array.from( object, ([key, value]) =>
+                    [key, value instanceof AbstractDatabaseObject ? value.toString() : "[non-document payload]"] ) ) :
+                object == null ? object : "[non-document payload]";
+            log.traceIn("onNotify()", observation, objectId, loggedObject);
+        }
 
         try {
             switch (observation) {

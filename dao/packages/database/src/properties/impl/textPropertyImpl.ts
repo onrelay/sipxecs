@@ -3,12 +3,16 @@ import { DatabaseDocument } from "../../core/spec/databaseDocument";
 import { DatabaseObject } from "../../core/spec/databaseObject";
 import { TextProperty } from "../spec/textProperty";
 import { PropertyType, PropertyTypes } from "../../core/defs/propertyType";
-import { DefaultTextType, TextType } from "../../core/defs/textType";
+import { DefaultTextType, TextType, TextTypes } from "../../core/defs/textType";
 import { OptionsReference } from "../../core/impl/optionsReference";
 import { AbstractBasicProperty } from "./abstractBasicProperty";
 import { TextsProperty } from "../spec/textsProperty";
 
 export class TextPropertyImpl extends AbstractBasicProperty<string> implements TextProperty {
+
+    override toString() : string {
+        return this.textType === TextTypes.Password ? "*****" : super.toString();
+    }
 
     constructor( parent : DatabaseObject, textType? : TextType, defaultValue? : string ) {
         super( parent, PropertyTypes.Text, defaultValue ); 

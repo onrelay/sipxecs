@@ -158,7 +158,9 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
             const result = parentDocument.emptyOwnerDocument( collectionName );
 
-            log.traceOut( "emptyOwnerDocument()", result );
+            if( log.traceEnabled() ) {
+                log.traceOut( "emptyOwnerDocument()", result?.toString() );
+            }
             return result;
 
         } catch( error ) {
@@ -179,7 +181,9 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
             const result = parentDocument.emptyOwnerDocuments( collectionName );
 
-            log.traceOut( "emptyOwnerDocuments()", result );
+            if( log.traceEnabled() ) {
+                log.traceOut( "emptyOwnerDocuments()", result?.map( document => document.toString() ) );
+            }
             return result;
 
         } catch( error ) {
@@ -200,7 +204,9 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
             const result = await parentDocument.ownerDocument( collectionName );
 
-            log.traceOut( "ownerDocument()", result );
+            if( log.traceEnabled() ) {
+                log.traceOut( "ownerDocument()", result?.toString() );
+            }
             return result;
 
         } catch( error ) {
@@ -221,7 +227,9 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
             const result = await parentDocument.ownerDocuments( collectionName );
 
-            log.traceOut( "ownerDownerDocumentsocument()", result );
+            if( log.traceEnabled() ) {
+                log.traceOut( "ownerDownerDocumentsocument()", result?.map( document => document.toString() ) );
+            }
             return result;
 
         } catch( error ) {

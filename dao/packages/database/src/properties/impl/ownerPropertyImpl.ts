@@ -618,7 +618,6 @@ export class OwnerPropertyImpl<DerivedDocument extends DatabaseDocument>
                 documentData[key + IdSuffix] = id;
             }
 
-            //log.traceOut( "toRecord()", documentData );
 
         } catch( error ) {
             log.warn( "toRecord()", "Error converting to record", error );
