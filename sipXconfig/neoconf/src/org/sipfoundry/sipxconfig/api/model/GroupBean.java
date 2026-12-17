@@ -56,11 +56,11 @@ public class GroupBean {
         return m_name;
     }
 
-    public void setWeight(int weight) {
+    public void setWeight(Integer weight) {
         m_weight = weight;
     }
 
-    public int getWeight() {
+    public Integer getWeight() {
         return m_weight;
     }
 
