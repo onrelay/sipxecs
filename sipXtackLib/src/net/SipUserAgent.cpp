@@ -3230,39 +3230,37 @@ void SipUserAgent::garbageCollection()
                      oldInviteTransaction);
        #endif
 
-   if( !mSipTransactions.removeOldTransactions(oldTransaction, oldInviteTransaction) )                                            
+   mSipTransactions.removeOldTransactions(oldTransaction, oldInviteTransaction);
+
+   if (mSipUdpServer)
    {
-      // Only remove clients if no removed transactions
-      if (mSipUdpServer)
-      {
-         #ifdef LOG_TIME
-            Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
-                           "SipUserAgent[%s]::garbageCollection starting removeOldClients(udp)",
-                           getName().data());
-         #endif
-         mSipUdpServer->removeOldClients(then);
-      }
-      if (mSipTcpServer)
-      {
-         #ifdef LOG_TIME
-            Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
-                           "SipUserAgent[%s]::garbageCollection starting removeOldClients(tcp)",
-                           getName().data());
-         #endif
-         mSipTcpServer->removeOldClients(tcpThen);
-      }
-      #ifdef SIP_TLS
-         if (mSipTlsServer)
-         {
-            #ifdef LOG_TIME
-               Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
-                              "SipUserAgent[%s]::garbageCollection starting removeOldClients(tls)",
-                              getName().data());
-            #endif
-            mSipTlsServer->removeOldClients(tcpThen);
-         }
-      #endif // SIP_TLS
+      #ifdef LOG_TIME
+         Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
+                        "SipUserAgent[%s]::garbageCollection starting removeOldClients(udp)",
+                        getName().data());
+      #endif
+      mSipUdpServer->removeOldClients(then);
    }
+   if (mSipTcpServer)
+   {
+      #ifdef LOG_TIME
+         Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
+                        "SipUserAgent[%s]::garbageCollection starting removeOldClients(tcp)",
+                        getName().data());
+      #endif
+      mSipTcpServer->removeOldClients(tcpThen);
+   }
+   #ifdef SIP_TLS
+      if (mSipTlsServer)
+      {
+         #ifdef LOG_TIME
+            Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
+                           "SipUserAgent[%s]::garbageCollection starting removeOldClients(tls)",
+                           getName().data());
+         #endif
+         mSipTlsServer->removeOldClients(tcpThen);
+      }
+   #endif // SIP_TLS
 
     
 

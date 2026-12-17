@@ -88,8 +88,8 @@ public:
    // This is potentially used for garbage collection
    virtual void touch();
 
-  // Perform client shutdown: request task shutdown, wait for thread
-  // exit, and close/delete the socket.  
+  // Request client shutdown and wait briefly for the thread to exit.
+  // Returns FALSE when the caller must retain the client for later cleanup.
   virtual void shutdown();
 
 

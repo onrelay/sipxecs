@@ -477,6 +477,12 @@ void SipProtocolServerBase::removeOldClients(long oldTime)
       while ((shutdownClient = dynamic_cast<SipClient*>(shutdownIter())))
       {
          shutdownClient->shutdown();
+         if (!shutdownClient->isShutDown())
+         {
+            Os::Logger::instance().log(FAC_SIP, PRI_WARNING,
+               "SipProtocolServerBase[%s]::removeOldClients client %s(%p) is still shutting down",
+               getName().data(), shutdownClient->getName().data(), shutdownClient);
+         }
       }
 
       Os::Logger::instance().log(FAC_SIP, PRI_DEBUG,
