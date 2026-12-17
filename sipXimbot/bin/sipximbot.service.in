@@ -7,7 +7,6 @@ Requires=mongod.service
 [Service]
 Type=forking
 ExecStart=@SIPX_SERVICEDIR@/sipximbot start
-RemainAfterExit=true
 ExecStop=@SIPX_SERVICEDIR@/sipximbot stop
 StandardOutput=journal
 PIDFile=/run/sipxpbx/sipximbot/sipximbot.pid

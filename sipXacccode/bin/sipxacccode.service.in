@@ -6,7 +6,6 @@ After=network-online.target syslog.target named.service sipxproxy.service
 [Service]
 Type=forking
 ExecStart=@SIPX_SERVICEDIR@/sipxacccode start
-RemainAfterExit=true
 ExecStop=@SIPX_SERVICEDIR@/sipxacccode stop
 StandardOutput=journal
 PIDFile=/run/sipxpbx/sipxacccode/sipxacccode.pid
