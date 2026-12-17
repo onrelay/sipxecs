@@ -157,7 +157,7 @@ public class OpenfireImpl implements ImManager, FeatureProvider, AddressProvider
         if (!manager.getFeatureManager().isFeatureEnabled(FEATURE, location)) {
             return null;
         }
-        return Collections.singleton(ProcessDefinition.sipxJava("openfire"));
+        return Collections.singleton(ProcessDefinition.sipxJava("openfire","sipxopenfire"));
     }
 
     @Override
