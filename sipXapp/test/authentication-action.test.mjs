@@ -693,6 +693,39 @@ test( "sipX users use JSON CRUD with username IDs and retain credentials", async
     }
 } );
 
+test( "geolocation properties store and parse only their geolocation value", async () => {
+    const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
+    const service = new database.GenericDatabaseService(
+        { ...context, configuration }, undefined, { symmetricCipher: { isEncrypted: () => false } }
+    );
+    const manager = new sipxRestDatabase.SipxRestDatabaseManager( { baseUrl: "https://localhost" } );
+    const factory = new database.GenericDatabaseFactory( database.DatabasePlatforms.Rest, "sipx", manager, service );
+    const user = factory.newDocumentFromUri( "/rest/sipx/users/example?name=sipxUser" );
+    user.location = new database.GeolocationPropertyImpl( user );
+    const property = user.location;
+    const location = { lat: 59.91, lng: 10.75, zoom: 12 };
+    assert.equal( property.type, database.PropertyTypes.Geolocation );
+    assert.equal( property.geolocation(), undefined );
+    property.setGeolocation( location );
+    assert.deepEqual( property.value(), location );
+    assert.deepEqual( property.data(), location );
+    const record = {};
+    await property.toRecord( record );
+    assert.deepEqual( record.location, location );
+    property.setGeolocation( undefined );
+    assert.equal( property.geolocation(), undefined );
+    property.fromRecord( record );
+    assert.deepEqual( property.geolocation(), location );
+    property.fromRecord( { location: JSON.stringify( location ) } );
+    assert.deepEqual( property.geolocation(), location );
+    property.setValue( { lat: 0, lng: 0 } );
+    assert.deepEqual( property.geolocation(), { lat: 0, lng: 0 } );
+    property.fromRecord( {} );
+    assert.equal( property.geolocation(), undefined );
+    assert.equal( "countryProperty" in property, false );
+    assert.equal( "addressProperty" in property, false );
+} );
+
 test( "database logging call sites stringify documents only when logging is enabled", async () => {
     const configuration = new sipxConfiguration.SipxConfigurationManager( common.Targets.Development );
     const service = new database.GenericDatabaseService(
@@ -886,7 +919,9 @@ test( "database object and property logging masks password properties", () => {
     try {
         const logger = common.LoggerFactory.logger( "password-logging-test", common.LogLevels.Trace );
         const error = new Error( "unchanged error" );
-        const nested = { user, properties: [user.pin], map: new Map( [["password", user.sipPassword]] ) };
+        const date = new Date( "2026-01-01T00:00:00Z" );
+        const summary = { toString: () => "concise summary" };
+        const nested = { user, properties: [user.pin], map: new Map( [["password", user.sipPassword]] ), date, summary };
         nested.circular = nested;
         logger.error( "error", user.pin, error );
         logger.warn( "warn", nested );
@@ -901,6 +936,8 @@ test( "database object and property logging masks password properties", () => {
         assert.equal( captured[1][3].user, description );
         assert.deepEqual( captured[1][3].properties, ["*****"] );
         assert.equal( captured[1][3].map.get( "password" ), "*****" );
+        assert.equal( captured[1][3].date, date );
+        assert.equal( captured[1][3].summary, "concise summary" );
         assert.equal( captured[1][3].circular, captured[1][3] );
         assert.equal( nested.user, user );
         assert.equal( captured[2][3], description );
@@ -927,8 +964,7 @@ test( "sipX user profile and addresses survive REST and document record conversi
     const uri = "/rest/sipx/users/example";
     const user = factory.newDocumentFromUri( uri + "?name=sipxUser" );
     const address = {
-        country: "US", street: "Example Street", city: "Example City", zip: "12345",
-        officeDesignation: "Suite 1", state: "CA"
+        country: "US", street: "Example Street", city: "Example City", zip: "12345", state: "CA"
     };
     const profile = {
         userName: "example", authAccountName: "account", firstName: "Example", lastName: "User",
@@ -949,7 +985,9 @@ test( "sipX user profile and addresses survive REST and document record conversi
     const response = {
         id: 42, userName: "example", firstName: "Example", lastName: "User", aliases: ["other"],
         sipPassword: "sip-secret", pintoken: "pin-token", voicemailPin: "voicemail-token",
-        branchName: "Branch", notified: false, userProfile: profile,
+        branchName: "Branch", notified: false, userProfile: {
+            ...profile, homeAddress: { ...address, officeDesignation: "Suite 1" }
+        },
         groups: [{ id: 13, name: "staff", description: "Staff", weight: 5, count: 2 }],
         permissions: ["Voicemail", "AutoAttendant"]
     };
@@ -970,9 +1008,13 @@ test( "sipX user profile and addresses survive REST and document record conversi
     for( const [field, value] of Object.entries( profile ) ) {
         if( field.endsWith( "Address" ) && typeof value === "object" ) {
             const restoredAddress = restoredProfile[field].subdocument();
+            assert.ok( restoredAddress instanceof database.AddressImpl );
+            assert.equal( restoredAddress.country.type, database.PropertyTypes.Country );
             for( const [addressField, addressValue] of Object.entries( value ) ) {
-                assert.equal( restoredAddress[addressField].value(), addressValue );
+                const propertyKey = { street: "address1", zip: "postCode" }[addressField] ?? addressField;
+                assert.equal( restoredAddress[propertyKey].value(), addressValue );
             }
+            assert.equal( restoredAddress.property( "officeDesignation" ), undefined );
         } else {
             assert.deepEqual( restoredProfile[field].value(), value, field );
         }

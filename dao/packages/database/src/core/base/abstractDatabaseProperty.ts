@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable, Language, LogRepresentation, Monitor, NamespaceSeparator, Observation, Observations } from "@dao/common";
+import { AbstractObservable, Language, Monitor, NamespaceSeparator, Observation, Observations } from "@dao/common";
 import { DatabaseProperty } from "../spec/databaseProperty";
 import { DatabaseObject } from "../spec/databaseObject";
 import { PropertyType } from "../defs/propertyType";
@@ -11,10 +11,6 @@ import { DatabaseFactory } from "../spec/databaseFactory";
 import { ReferenceHandle } from "../impl/referenceHandle";
 
 export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable implements DatabaseProperty<Value> {
-
-    [LogRepresentation]() : string {
-        return this.toString();
-    }
 
     toString() : string {
         if( this.encryptedData() != null ) {

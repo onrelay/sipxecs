@@ -46,11 +46,13 @@ the UDP range published in compose.yaml, 30000–32000 (the MBX default). sipX's
 default 30000–31000 fits, so no change is needed.
 
 Ports on the Mac, same numbers as in the container: 80, 443 and 8443 (web;
-sipXconfig is on 443 until MBX moves it to 8443), 5060 udp/tcp, 5061 tcp (SIP),
+sipXconfig is on 443 until MBX moves it to 8443; stop the container if another
+local web server needs 80/443), 5060 udp/tcp, 5061 tcp (SIP),
 5080–5081 udp/tcp (sipXbridge, the SBC/ITSP side) and UDP 30000–32000 (media).
 Publishing ~2000 UDP ports can make container start slower on Docker Desktop. A container **restart** keeps everything. A **recreate**
-(`make down`/`up`) keeps only the volumes (RPMs and caches), so redo steps 3
-(install) to 6. Logs: `tail -F /var/log/sipxpbx/*.log`.
+(`make down`/`up`, or a changed compose.yaml) keeps only the volumes (RPMs and
+caches), so redo steps 3 (install) to 6, unless you take a snapshot first (see
+"Snapshots" below). Logs: `tail -F /var/log/sipxpbx/*.log`.
 For MBX: tcp 18443 (admin), 18444 (Twilio SMS), 18445 (API) and 20030–20032
 (gateway), as in the GCP firewall. Not published: 50000–65535 (too many for
 Docker Desktop) and 22 (use `docker exec`).
@@ -85,6 +87,7 @@ Then open sipXconfig at https://localhost (https://localhost:8443 once MBX is in
 | `make build`      | `sudo ./sipxecs-build --build`: compile only, no RPMs              |
 | `make shell`      | Shell as `sipx` in `/src/sipxecs`                                  |
 | `make down`       | Stops and removes the container. The dnf and mock cache volumes are kept |
+| `make snapshot`   | Stops the container, commits it to `onrelay/sipxecs-rocky9:installed` and records that image in `docker/.env` |
 | `make clean`      | Also removes the image and all volumes, including the build tree |
 
 ### Shared shell
@@ -101,6 +104,31 @@ Both sessions live on root's tmux server, so `tmux ls` as root lists them both.
 Detach with `Ctrl-b d` to leave a session running.
 
 Build a single subproject with `SUBPROJECT`, for example `make rpm SUBPROJECT=sipXconfig`.
+
+### Snapshots
+
+Docker can't change a container's published ports or other compose settings in
+place: it recreates the container, which loses everything installed in it. To
+keep the installed system (sipX, MBX, the databases and all settings) across a
+recreate, take a snapshot first:
+
+```bash
+make snapshot
+```
+
+```bash
+make up
+```
+
+`make snapshot` stops the container cleanly, commits it to the image
+`onrelay/sipxecs-rocky9:installed`, writes `SIPXECS_IMAGE=onrelay/sipxecs-rocky9:installed`
+to `docker/.env` (gitignored) and starts the container again. From then on
+`make up` recreates from the snapshot, with the current compose.yaml. The volumes
+aren't part of the image and stay as they are. The image is about 8 GB; a new
+snapshot replaces it. `make image` always builds the plain dev image.
+
+To go back to a fresh install, delete `docker/.env`, then run `make down` and
+`make up`.
 
 ### Copying files in
 

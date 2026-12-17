@@ -1,4 +1,3 @@
-import { AuthenticationSessionId } from "@dao/authentication";
 import { AbstractAction } from "@dao/common";
 import {
     DatabaseManager,
@@ -8,7 +7,7 @@ import {
 } from "@dao/database";
 
 export type DocumentRecordActionParameters = {
-    sessionId: AuthenticationSessionId;
+    sessionId: string;
     databasePlatform: DatabasePlatform;
     databaseName: string;
     uri: string;

@@ -1,10 +1,12 @@
 import {
-    BooleanPropertyImpl, DatabaseObject, GenericDatabaseSubdocument, NumberPropertyImpl,
+    AddressImpl, BooleanPropertyImpl, DatabaseObject, GenericDatabaseSubdocument, NumberPropertyImpl,
     SubdocumentPropertyImpl, TextPropertyImpl, TextsPropertyImpl
 } from "@dao/database";
-import { SipxUserAddress, SipxUserProfile } from "../spec/sipxUserProfile";
+import { SipxUserProfile } from "../spec/sipxUserProfile";
 
-const addressFields = ["country", "street", "city", "zip", "officeDesignation", "state"] as const;
+const addressFields = {
+    country: "country", street: "address1", city: "city", zip: "postCode", state: "state"
+} as const;
 const profileTextFields = [
     "userName", "authAccountName", "firstName", "lastName", "jobTitle", "jobDept", "companyName",
     "assistantName", "location", "cellPhoneNumber", "homePhoneNumber", "assistantPhoneNumber", "faxNumber",
@@ -27,18 +29,6 @@ function objectValue( value: unknown, name: string ): Record<string, unknown> {
     return value as Record<string, unknown>;
 }
 
-export class SipxUserAddressImpl extends GenericDatabaseSubdocument implements SipxUserAddress {
-    constructor( parent: DatabaseObject, key: string ) {
-        super( key, parent, key );
-    }
-    readonly country = new TextPropertyImpl( this );
-    readonly street = new TextPropertyImpl( this );
-    readonly city = new TextPropertyImpl( this );
-    readonly zip = new TextPropertyImpl( this );
-    readonly officeDesignation = new TextPropertyImpl( this );
-    readonly state = new TextPropertyImpl( this );
-}
-
 export class SipxUserProfileImpl extends GenericDatabaseSubdocument implements SipxUserProfile {
     constructor( parent: DatabaseObject ) {
         super( "userProfile", parent, "userProfile" );
@@ -52,9 +42,9 @@ export class SipxUserProfileImpl extends GenericDatabaseSubdocument implements S
     readonly companyName = new TextPropertyImpl( this );
     readonly assistantName = new TextPropertyImpl( this );
     readonly location = new TextPropertyImpl( this );
-    readonly homeAddress = new SubdocumentPropertyImpl( this, () => new SipxUserAddressImpl( this, "homeAddress" ) );
-    readonly officeAddress = new SubdocumentPropertyImpl( this, () => new SipxUserAddressImpl( this, "officeAddress" ) );
-    readonly branchAddress = new SubdocumentPropertyImpl( this, () => new SipxUserAddressImpl( this, "branchAddress" ) );
+    readonly homeAddress = new SubdocumentPropertyImpl( this, () => new AddressImpl( this, "homeAddress" ) );
+    readonly officeAddress = new SubdocumentPropertyImpl( this, () => new AddressImpl( this, "officeAddress" ) );
+    readonly branchAddress = new SubdocumentPropertyImpl( this, () => new AddressImpl( this, "branchAddress" ) );
     readonly cellPhoneNumber = new TextPropertyImpl( this );
     readonly homePhoneNumber = new TextPropertyImpl( this );
     readonly assistantPhoneNumber = new TextPropertyImpl( this );
@@ -118,7 +108,7 @@ export class SipxUserProfileImpl extends GenericDatabaseSubdocument implements S
         }
         for( const field of profileAddressFields ) {
             const address = objectValue( profile[field], field );
-            for( const addressField of addressFields ) {
+            for( const addressField of Object.keys( addressFields ) ) {
                 const fieldValue = address[addressField];
                 if( fieldValue != null && typeof fieldValue !== "string" ) {
                     throw new Error( "Invalid sipX user address field: " + addressField );
@@ -142,9 +132,9 @@ export class SipxUserProfileImpl extends GenericDatabaseSubdocument implements S
         for( const field of profileAddressFields ) {
             const address = objectValue( profile[field], field );
             const addressDocument = this[field].subdocument()!;
-            for( const addressField of addressFields ) {
+            for( const [addressField, propertyKey] of Object.entries( addressFields ) ) {
                 const fieldValue = address[addressField];
-                addressDocument[addressField].setValue( typeof fieldValue === "string" ? fieldValue : undefined );
+                addressDocument[propertyKey].setValue( typeof fieldValue === "string" ? fieldValue : undefined );
             }
         }
     }
@@ -159,8 +149,8 @@ export class SipxUserProfileImpl extends GenericDatabaseSubdocument implements S
             const address = this[field].subdocument();
             if( address != null ) {
                 const addressResult: Record<string, unknown> = {};
-                for( const addressField of addressFields ) {
-                    addressResult[addressField] = address[addressField].value();
+                for( const [addressField, propertyKey] of Object.entries( addressFields ) ) {
+                    addressResult[addressField] = address[propertyKey].value();
                 }
                 if( Object.values( addressResult ).some( value => value != null ) ) {
                     result[field] = addressResult;

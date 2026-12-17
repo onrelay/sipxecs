@@ -1,6 +1,6 @@
 export { AbstractServerRestAdapter } from "./rest/abstractServerRestAdapter"
 export { RestServer } from "./rest/restServer"
-export type { RestRequestContext, RestFilterActionFactory, RestRouteAction, RestRouteActionFactory } from "./rest/restServer"
+export type { RestRequestContext } from "./rest/restRequestContext"
 export { RestFilterAction, RestFilterActionStates } from "./rest/restFilterAction"
 export { ServerRestAuthenticationAdapter } from "./authentication/backends/rest/serverRestAuthenticationAdapter"
 export { AbstractServerRestDatabaseAdapter } from "./database/backends/rest/abstractServerRestDatabaseAdapter"

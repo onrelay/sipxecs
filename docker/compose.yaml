@@ -6,7 +6,9 @@ services:
     build:
       context: .
       platforms: [linux/amd64]
-    image: onrelay/sipxecs-rocky9:dev
+    # `make snapshot` commits the installed container to :installed and records it in
+    # docker/.env, so later recreates (e.g. port changes) keep sipX, MBX and the DBs.
+    image: ${SIPXECS_IMAGE:-onrelay/sipxecs-rocky9:dev}
     platform: linux/amd64
     container_name: sipxecs
     hostname: sipxecs
@@ -27,7 +29,8 @@ services:
       - mock-cache:/var/cache/mock
     ports:
       # Web on the same port numbers as a server: sipXconfig is on 443 until MBX
-      # moves it to 8443 and takes 80/443 for itself.
+      # moves it to 8443 and takes 80/443 for itself. If another local web server
+      # needs 80/443, stop the container.
       - "80:80/tcp"
       - "443:443/tcp"
       - "8443:8443/tcp"
@@ -46,6 +49,7 @@ services:
         # 172.18.0.2/32, and every client arriving from the gateway 172.18.0.1.
         ipv4_address: 172.18.0.2
     restart: unless-stopped
+    stop_grace_period: 3m     # let systemd stop sipX, Postgres and Mongo cleanly
 
 networks:
   default:                    # keeps the project network name, sipxecs_default

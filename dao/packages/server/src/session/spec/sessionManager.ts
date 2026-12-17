@@ -1,14 +1,14 @@
-import { Authentication, AuthenticationSessionId } from "@dao/authentication";
+import { Authentication } from "@dao/authentication";
 import { AuthorizedEntity, DatabaseService } from "@dao/database";
 import { SecurityService } from "@dao/security";
 
 export interface SessionManager {
-    addSession( clientSessionId: string, serverSessionId?: AuthenticationSessionId, expiresAt?: Date ): Promise<AuthenticationSessionId>;
-    authenticate( serverSessionId: AuthenticationSessionId, authentication: Authentication, authorizedEntity: AuthorizedEntity ): Promise<void>;
-    authentication( serverSessionId: AuthenticationSessionId ): Promise<Authentication | undefined>;
-    serverSessionIdForClient( clientSessionId: string ): AuthenticationSessionId | undefined;
-    databaseService( serverSessionId: AuthenticationSessionId ): DatabaseService | undefined;
-    securityService( serverSessionId: AuthenticationSessionId ): SecurityService | undefined;
-    removeSession( serverSessionId: AuthenticationSessionId ): Promise<boolean>;
+    addSession( clientSessionId: string, serverSessionId?: string, expiresAt?: Date ): Promise<string>;
+    authenticate( serverSessionId: string, authentication: Authentication, authorizedEntity: AuthorizedEntity ): Promise<void>;
+    authentication( serverSessionId: string ): Promise<Authentication | undefined>;
+    serverSessionIdForClient( clientSessionId: string ): string | undefined;
+    databaseService( serverSessionId: string ): DatabaseService | undefined;
+    securityService( serverSessionId: string ): SecurityService | undefined;
+    removeSession( serverSessionId: string ): Promise<boolean>;
     clear(): Promise<void>;
 }

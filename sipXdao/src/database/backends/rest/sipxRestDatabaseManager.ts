@@ -6,9 +6,7 @@ import {
     Database,
     DatabaseDocument,
     DatabaseFilter,
-    DatabaseOperationType,
     DatabaseRecord,
-    EncodingType,
     EncodingTypes,
     log,
     PropertyTypes,
@@ -16,7 +14,6 @@ import {
 } from "@dao/database";
 import { ConfigurationManager } from "@dao/configuration";
 import sipxRestApiMap from "../../../data/config/databases/rest/sipxRestApiMap.json";
-import { RestCollectionDescriptor, RestConfiguration, RestOperation } from "./restCollectionDescriptor";
 
 export const sipxRestDatabaseName = "sipx";
 
@@ -43,11 +40,20 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
             params.configurationManager!.config( "sipxRest", "port" ) +
             params.configurationManager!.config( "sipxRest", "path" );
         this._baseUrl = baseUrl.replace( /\/$/, "" );
-        this._restConfiguration = params.configurationManager != null
-            ? params.configurationManager.config( "rest" ) as RestConfiguration
-            : sipxRestApiMap as RestConfiguration;
-        if( this._restConfiguration?.collections == null ) {
+        const restConfiguration: typeof sipxRestApiMap = params.configurationManager != null
+            ? params.configurationManager.config( "rest" )
+            : sipxRestApiMap;
+        if( restConfiguration?.collections == null ) {
             throw new Error( "sipX REST API map is missing collections" );
+        }
+        for( const [collectionName, collection] of Object.entries( restConfiguration.collections ) ) {
+            this._operations.set( collectionName, new Map( Object.entries( collection.operations ?? {} ) ) );
+            if( "queries" in collection ) {
+                this._queries.set( collectionName, new Map( Object.entries( collection.queries ) ) );
+            }
+            if( "itemTag" in collection ) {
+                this._itemTags.set( collectionName, collection.itemTag );
+            }
         }
         if( params.credentials != null ) {
             if( new URL( this._baseUrl ).protocol !== "https:" ) {
@@ -112,9 +118,16 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
                 return undefined;
             }
 
-            const descriptor = this.descriptorFromUri( uri );
-            const operation = this.operation( descriptor, "read" );
-            const url = this.operationUrl( operation, documentId );
+            const collectionName = this.databaseFactory().collectionNameFromUri( uri );
+            const operations = collectionName == null ? undefined : this._operations.get( collectionName );
+            if( operations == null ) {
+                throw new Error( "No sipX REST API mapping for collection: " + collectionName );
+            }
+            const operation = operations.get( "read" );
+            if( operation == null || !operation.method || !operation.url ) {
+                throw new Error( "Unsupported sipX REST operation: read" );
+            }
+            const url = this.operationUrl( operation.url, documentId );
             const response = await fetch( url, {
                 method: operation.method,
                 headers: this.headers( { "Accept": this.mediaType( operation.format ) } )
@@ -151,29 +164,61 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "documentRecords()", database.uri() );
 
         try {
-            const descriptor = this.descriptorFromCollectionName( database.collectionName() );
+            const collectionName = database.collectionName();
+            const operations = this._operations.get( collectionName );
+            if( operations == null ) {
+                throw new Error( "No sipX REST API mapping for collection: " + collectionName );
+            }
             const filters = databaseFilters ?? [];
             this.validateFilters( database, filters );
+            const queries = this._queries.get( collectionName );
             const mappedFilter = filters.find( filter =>
                 filter.comparator === Comparators.Equal && !filter.ignoreEmpty &&
-                Object.hasOwn( descriptor.queries ?? {}, filter.property )
+                queries?.has( filter.property )
             );
+            let response: Response;
+            let format: string;
             if( mappedFilter != null ) {
-                return await this.queryDocumentRecords( database, descriptor, mappedFilter, filters );
-            }
-            const operation = this.operation( descriptor, "list" );
-            const url = this.operationUrl( operation );
-            const response = await fetch( url, {
-                method: operation.method,
-                headers: this.headers( { "Accept": this.mediaType( operation.format ) } )
-            } );
-
-            if( !response.ok ) {
-                throw new Error( "sipX REST list records failed: " + response.status + " " + response.statusText );
+                const query = queries!.get( mappedFilter.property )!;
+                const path = query.url;
+                const placeholder = "{query}";
+                if( typeof path !== "string" || !path.startsWith( "/" ) ||
+                    !path.includes( placeholder ) || typeof mappedFilter.value !== "string" ||
+                    mappedFilter.value.length === 0 || mappedFilter.value === "." || mappedFilter.value === ".." ) {
+                    throw new Error( "Invalid sipX REST query mapping or value for: " + mappedFilter.property );
+                }
+                const queryPath = path.split( placeholder ).join( encodeURIComponent( mappedFilter.value ) );
+                if( /[{}]/.test( queryPath ) ) {
+                    throw new Error( "Invalid sipX REST query path: " + path );
+                }
+                format = query.format;
+                response = await fetch( this._baseUrl + queryPath, {
+                    method: "GET",
+                    headers: this.headers( { "Accept": this.mediaType( format ) } )
+                } );
+                if( response.status === 404 ) {
+                    return new Map();
+                }
+                if( !response.ok ) {
+                    throw new Error( "sipX REST query failed: " + response.status + " " + response.statusText );
+                }
+            } else {
+                const operation = operations.get( "list" );
+                if( operation == null || !operation.method || !operation.url ) {
+                    throw new Error( "Unsupported sipX REST operation: list" );
+                }
+                format = operation.format;
+                response = await fetch( this.operationUrl( operation.url ), {
+                    method: operation.method,
+                    headers: this.headers( { "Accept": this.mediaType( format ) } )
+                } );
+                if( !response.ok ) {
+                    throw new Error( "sipX REST list records failed: " + response.status + " " + response.statusText );
+                }
             }
 
             const text = await response.text();
-            const records = await this.parseRecords( database, text, descriptor, operation.format );
+            const records = await this.parseRecords( database, text, format );
             const result = await this.filterRecords( records, filters );
 
             log.traceOut( "documentRecords()", database.uri(), result.size );
@@ -184,47 +229,12 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         }
     }
 
-    private async queryDocumentRecords(
-        database: Database<DatabaseDocument>,
-        descriptor: RestCollectionDescriptor,
-        mappedFilter: DatabaseFilter,
-        filters: DatabaseFilter[]
-    ): Promise<Map<string, DatabaseRecord>> {
-        const query = descriptor.queries?.[mappedFilter.property];
-        if( query == null ) {
-            throw new Error( "Missing sipX REST query mapping for: " + mappedFilter.property );
-        }
-        const path = query.url;
-        const placeholder = "{query}";
-        if( typeof path !== "string" || !path.startsWith( "/" ) ||
-            !path.includes( placeholder ) || typeof mappedFilter.value !== "string" ||
-            mappedFilter.value.length === 0 || mappedFilter.value === "." || mappedFilter.value === ".." ) {
-            throw new Error( "Invalid sipX REST query mapping or value for: " + mappedFilter.property );
-        }
-        const queryPath = path.split( placeholder ).join( encodeURIComponent( mappedFilter.value ) );
-        if( /[{}]/.test( queryPath ) ) {
-            throw new Error( "Invalid sipX REST query path: " + path );
-        }
-        const response = await fetch( this._baseUrl + queryPath, {
-            method: "GET",
-            headers: this.headers( { "Accept": this.mediaType( query.format ) } )
-        } );
-        if( response.status === 404 ) {
-            return new Map();
-        }
-        if( !response.ok ) {
-            throw new Error( "sipX REST query failed: " + response.status + " " + response.statusText );
-        }
-        const records = await this.parseRecords( database, await response.text(), descriptor, query.format );
-        return this.filterRecords( records, filters );
-    }
-
     private async parseRecords(
         database: Database<DatabaseDocument>, responseText: string,
-        descriptor: RestCollectionDescriptor, format: EncodingType
+        format: string
     ): Promise<Map<string, DatabaseRecord>> {
         if( format === EncodingTypes.Xml ) {
-            return this.parseXmlsToRecordMap( database, responseText, descriptor );
+            return this.parseXmlsToRecordMap( database, responseText );
         }
         if( format !== EncodingTypes.Json ) {
             throw new Error( "Unsupported sipX REST document format: " + format );
@@ -323,10 +333,17 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "createDocumentRecord()", uri );
 
         try {
-            const descriptor = this.descriptorFromUri( uri );
-            const operation = this.operation( descriptor, "create" );
+            const collectionName = this.databaseFactory().collectionNameFromUri( uri );
+            const operations = collectionName == null ? undefined : this._operations.get( collectionName );
+            if( operations == null ) {
+                throw new Error( "No sipX REST API mapping for collection: " + collectionName );
+            }
+            const operation = operations.get( "create" );
+            if( operation == null || !operation.method || !operation.url ) {
+                throw new Error( "Unsupported sipX REST operation: create" );
+            }
             const body = await this.recordToDocument( uri, documentRecord, operation.format );
-            const url = this.operationUrl( operation, this.databaseFactory().documentId( uri ) );
+            const url = this.operationUrl( operation.url, this.databaseFactory().documentId( uri ) );
 
             const response = await fetch( url, {
                 method: operation.method,
@@ -350,11 +367,18 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
         try {
             const documentId = this.databaseFactory().documentId( uri );
-            const descriptor = this.descriptorFromUri( uri );
-            const operation = this.operation( descriptor, "update" );
+            const collectionName = this.databaseFactory().collectionNameFromUri( uri );
+            const operations = collectionName == null ? undefined : this._operations.get( collectionName );
+            if( operations == null ) {
+                throw new Error( "No sipX REST API mapping for collection: " + collectionName );
+            }
+            const operation = operations.get( "update" );
+            if( operation == null || !operation.method || !operation.url ) {
+                throw new Error( "Unsupported sipX REST operation: update" );
+            }
             const body = await this.recordToDocument( uri, documentRecord, operation.format );
 
-            const url = this.operationUrl( operation, documentId );
+            const url = this.operationUrl( operation.url, documentId );
 
             const response = await fetch( url, {
                 method: operation.method,
@@ -378,9 +402,16 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
 
         try {
             const documentId = this.databaseFactory().documentId( uri );
-            const descriptor = this.descriptorFromUri( uri );
-            const operation = this.operation( descriptor, "delete" );
-            const url = this.operationUrl( operation, documentId );
+            const collectionName = this.databaseFactory().collectionNameFromUri( uri );
+            const operations = collectionName == null ? undefined : this._operations.get( collectionName );
+            if( operations == null ) {
+                throw new Error( "No sipX REST API mapping for collection: " + collectionName );
+            }
+            const operation = operations.get( "delete" );
+            if( operation == null || !operation.method || !operation.url ) {
+                throw new Error( "Unsupported sipX REST operation: delete" );
+            }
+            const url = this.operationUrl( operation.url, documentId );
             const response = await fetch( url, { method: operation.method, headers: this.headers() } );
 
             if( !response.ok && response.status !== 404 ) {
@@ -466,7 +497,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
     }
 
     private async parseDocumentToRecord(
-        uri: string, responseText: string, format: EncodingType
+        uri: string, responseText: string, format: string
     ): Promise<DatabaseRecord> {
         log.traceIn( "parseDocumentToRecord()", uri, format );
 
@@ -510,12 +541,12 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         }
     }
 
-    private async parseXmlsToRecordMap( database: Database<DatabaseDocument>, responseText: string, descriptor: RestCollectionDescriptor ): Promise<Map<string, DatabaseRecord>> {
+    private async parseXmlsToRecordMap( database: Database<DatabaseDocument>, responseText: string ): Promise<Map<string, DatabaseRecord>> {
         log.traceIn( "parseXmlsToRecordMap()", database.uri() );
 
         try {
             const result = new Map<string, DatabaseRecord>();
-            const itemTag = descriptor.itemTag;
+            const itemTag = this._itemTags.get( database.collectionName() );
             if( itemTag == null || !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test( itemTag ) ) {
                 throw new Error( "Missing or invalid sipX REST XML item tag" );
             }
@@ -595,28 +626,8 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
             "toXml" in document && typeof document.toXml === "function";
     }
 
-    private descriptorFromUri( uri: string ): RestCollectionDescriptor {
-        return this.descriptorFromCollectionName( this.databaseFactory().collectionNameFromUri( uri ) );
-    }
-
-    private descriptorFromCollectionName( collectionName?: string ): RestCollectionDescriptor {
-        const descriptor = collectionName == null ? undefined : this._restConfiguration.collections[collectionName];
-        if( descriptor == null ) {
-            throw new Error( "No sipX REST API mapping for collection: " + collectionName );
-        }
-        return descriptor;
-    }
-
-    private operation( descriptor: RestCollectionDescriptor, operationType: DatabaseOperationType ): RestOperation {
-        const operation = descriptor.operations?.[operationType];
-        if( operation == null || !operation.method || !operation.url ) {
-            throw new Error( "Unsupported sipX REST operation: " + operationType );
-        }
-        return operation;
-    }
-
-    private operationUrl( operation: RestOperation, documentId?: string ): string {
-        let path = operation.url;
+    private operationUrl( url: string, documentId?: string ): string {
+        let path = url;
         if( path.includes( "{id}" ) || path.includes( "{key}" ) ) {
             if( documentId == null || documentId.length === 0 || documentId === "." || documentId === ".." ) {
                 throw new Error( "Missing or invalid sipX REST document ID" );
@@ -624,12 +635,12 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
             path = path.replace( /\{(?:id|key)\}/g, encodeURIComponent( documentId ) );
         }
         if( !path.startsWith( "/" ) || /[{}]/.test( path ) ) {
-            throw new Error( "Invalid sipX REST operation URL: " + operation.url );
+            throw new Error( "Invalid sipX REST operation URL: " + url );
         }
         return this._baseUrl + path;
     }
 
-    private mediaType( format: EncodingType ): string {
+    private mediaType( format: string ): string {
         switch( format ) {
             case EncodingTypes.Xml: return "application/xml";
             case EncodingTypes.Json: return "application/json";
@@ -637,7 +648,7 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
         }
     }
 
-    private async recordToDocument( uri: string, record: DatabaseRecord, format: EncodingType ): Promise<string> {
+    private async recordToDocument( uri: string, record: DatabaseRecord, format: string ): Promise<string> {
         if( format === EncodingTypes.Xml ) {
             return this.recordToXml( uri, { ...record } );
         }
@@ -661,6 +672,8 @@ export class SipxRestDatabaseManager extends AbstractDatabaseManager {
     }
 
     private readonly _baseUrl: string;
-    private readonly _restConfiguration: RestConfiguration;
+    private readonly _operations = new Map<string, Map<string, typeof sipxRestApiMap.collections.users.operations.read>>();
+    private readonly _queries = new Map<string, Map<string, typeof sipxRestApiMap.collections.users.queries.id>>();
+    private readonly _itemTags = new Map<string, string>();
     private readonly _authorization?: string;
 }

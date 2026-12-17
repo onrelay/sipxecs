@@ -2,7 +2,7 @@ export { AbstractSipxApplication, SipxApplicationName } from "./application/abst
 export { AbstractSipxAuthenticationService } from "./authentication/abstractSipxAuthenticationService";
 export { SipxConfigurationManager } from "./configuration/sipxConfigurationManager";
 export { SipxUser, SipxUserDocumentName } from "./database/spec/sipxUser";
-export { SipxUserAddress, SipxUserProfile } from "./database/spec/sipxUserProfile";
+export { SipxUserProfile } from "./database/spec/sipxUserProfile";
 export { SipxGroup, SipxGroupDocumentName } from "./database/spec/sipxGroup";
 export { AbstractSipxGroup } from "./database/base/abstractSipxGroup";
 export { SipxSetting, SipxSettingDocumentName } from "./database/spec/sipxSetting";

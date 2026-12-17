@@ -1,5 +1,5 @@
 import { AbstractAction, AbstractState, log } from "@dao/common";
-import type { RestRequestContext } from "./restServer";
+import type { RestRequestContext } from "./restRequestContext";
 
 export const RestFilterActionStates = {
     Start: "Start",

@@ -1,33 +1,18 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import { createServer, Server } from "node:https";
-import { Authentication, AuthenticationSessionId } from "@dao/authentication";
 import { AbstractAction } from "@dao/common";
 import { ConfigurationManager } from "@dao/configuration";
 import { RestFilterAction } from "./restFilterAction";
-
-export type RestRequestContext = {
-    request: IncomingMessage;
-    response: ServerResponse;
-    sessionId?: AuthenticationSessionId;
-    authentication?: Authentication;
-    databasePlatform?: string;
-    databaseName?: string;
-};
-
-export type RestFilterActionFactory = ( requestContext: RestRequestContext ) => RestFilterAction;
-
-export type RestRouteAction = AbstractAction;
-
-export type RestRouteActionFactory = ( requestContext: RestRequestContext ) => RestRouteAction;
+import { RestRequestContext } from "./restRequestContext";
 
 export class RestServer {
 
     constructor(
         private readonly configurationManager: ConfigurationManager,
-        private readonly routeActionFactory: RestRouteActionFactory
+        private readonly routeActionFactory: ( requestContext: RestRequestContext ) => AbstractAction
     ) {}
 
-    registerFilterAction( filterActionFactory: RestFilterActionFactory ): void {
+    registerFilterAction( filterActionFactory: ( requestContext: RestRequestContext ) => RestFilterAction ): void {
         this.filterActionFactories.push( filterActionFactory );
     }
 
@@ -95,7 +80,7 @@ export class RestServer {
         }
     }
 
-    private readonly filterActionFactories: RestFilterActionFactory[] = [];
+    private readonly filterActionFactories: (( requestContext: RestRequestContext ) => RestFilterAction)[] = [];
 
     private server?: Server;
 }

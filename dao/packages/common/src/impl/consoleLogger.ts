@@ -1,6 +1,5 @@
 import { AbstractLogger } from "../base/abstractLogger";
 import { LogLevels } from "../defs/logLevel";
-import { LogRepresentation } from "../spec/logRepresentation";
 
 
 export class ConsoleLogger extends AbstractLogger {
@@ -8,10 +7,6 @@ export class ConsoleLogger extends AbstractLogger {
     private static formatArgument( value: unknown, seen: WeakMap<object, object> ): unknown {
         if( value == null || typeof value !== "object" ) {
             return value;
-        }
-
-        if( LogRepresentation in value && typeof value[LogRepresentation] === "function" ) {
-            return value[LogRepresentation]();
         }
 
         const existing = seen.get( value );
@@ -35,6 +30,11 @@ export class ConsoleLogger extends AbstractLogger {
                 result.add( ConsoleLogger.formatArgument( entry, seen ) );
             }
             return result;
+        }
+
+        if( !Array.isArray( value ) && !(value instanceof Error) && !(value instanceof Date) &&
+            typeof value.toString === "function" && value.toString !== Object.prototype.toString ) {
+            return value.toString();
         }
 
         const prototype = Object.getPrototypeOf( value );

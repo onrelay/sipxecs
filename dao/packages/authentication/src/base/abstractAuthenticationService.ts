@@ -3,7 +3,6 @@ import { AuthenticationService, AuthenticationServiceName } from "../spec/authen
 import { Authentication } from "../types/authentication";
 import { AuthenticationCredentials } from "../types/authenticationCredentials";
 import { AuthenticationMethod, AuthenticationMethods } from "../defs/authenticationMethod";
-import { AuthenticationSessionId } from "../types/entitySession";
 import { AuthenticationConfigurationName, AuthenticationMethodConfigurationKey, AuthenticationMaxRetriesConfigurationKey } from "../spec/authenticationService";
 
 export let log : Logger;
@@ -89,7 +88,7 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
     abstract login(
         _authenticationMethod : AuthenticationMethod,
         _authenticationCredentials : AuthenticationCredentials,
-        _onNotify : ( authentication? : Authentication, sessionId? : AuthenticationSessionId ) => Promise<void>,
+        _onNotify : ( authentication? : Authentication, sessionId? : string ) => Promise<void>,
         _clientSessionId: string
     ) : Promise<void>;
 

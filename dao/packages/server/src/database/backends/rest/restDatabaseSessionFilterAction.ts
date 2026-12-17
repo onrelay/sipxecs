@@ -1,6 +1,5 @@
-import { AuthenticationSessionId } from "@dao/authentication";
 import { RestFilterAction } from "../../../rest/restFilterAction";
-import type { RestRequestContext } from "../../../rest/restServer";
+import type { RestRequestContext } from "../../../rest/restRequestContext";
 
 const SessionCookieName = "sipxapp_session";
 
@@ -10,7 +9,7 @@ export class RestDatabaseSessionFilterAction extends RestFilterAction {
         context: RestRequestContext,
         private readonly serverSessionIdForClient: (
             clientSessionId: string
-        ) => AuthenticationSessionId | undefined
+        ) => string | undefined
     ) {
         super( "restDatabaseSessionFilter", context );
     }

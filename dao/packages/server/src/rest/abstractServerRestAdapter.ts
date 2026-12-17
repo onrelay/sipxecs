@@ -1,4 +1,4 @@
-import type { RestRequestContext } from "./restServer";
+import type { RestRequestContext } from "./restRequestContext";
 
 export abstract class AbstractServerRestAdapter {
 

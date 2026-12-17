@@ -1,4 +1,4 @@
-import { Authentication, AuthenticationSessionId } from "@dao/authentication";
+import { Authentication } from "@dao/authentication";
 import { AllSessions, UniqueId } from "@dao/common";
 import { AuthorizedEntity, DatabaseService, DatabaseServiceFactory } from "@dao/database";
 import { SecurityService, SecurityServiceFactory } from "@dao/security";
@@ -8,12 +8,12 @@ export class GenericSessionManager implements SessionManager {
 
     constructor(
         private readonly createDatabaseService: ( securityService: SecurityService ) => DatabaseService,
-        private readonly createSecurityService: ( sessionId: AuthenticationSessionId ) => SecurityService,
+        private readonly createSecurityService: ( sessionId: string ) => SecurityService,
         private readonly databaseServiceFactory: () => DatabaseServiceFactory,
         private readonly securityServiceFactory: () => SecurityServiceFactory
     ) {}
 
-    async addSession( clientSessionId: string, serverSessionId: AuthenticationSessionId = UniqueId.get(), expiresAt?: Date ): Promise<AuthenticationSessionId> {
+    async addSession( clientSessionId: string, serverSessionId: string = UniqueId.get(), expiresAt?: Date ): Promise<string> {
         if( clientSessionId.length === 0 || clientSessionId === AllSessions ||
             this.clientSessionIds.has( clientSessionId ) || this.startingClientSessionIds.has( clientSessionId ) ) {
             throw new Error( "Invalid or duplicate client session ID" );
@@ -33,7 +33,7 @@ export class GenericSessionManager implements SessionManager {
         }
     }
 
-    private async startSession( clientSessionId: string, serverSessionId: AuthenticationSessionId, expiresAt?: Date ): Promise<AuthenticationSessionId> {
+    private async startSession( clientSessionId: string, serverSessionId: string, expiresAt?: Date ): Promise<string> {
         const securityService = this.createSecurityService( serverSessionId );
         const databaseService = this.createDatabaseService( securityService );
         const databaseServiceFactory = this.databaseServiceFactory();
@@ -85,7 +85,7 @@ export class GenericSessionManager implements SessionManager {
         }
     }
 
-    async authenticate( serverSessionId: AuthenticationSessionId, authentication: Authentication, authorizedEntity: AuthorizedEntity ): Promise<void> {
+    async authenticate( serverSessionId: string, authentication: Authentication, authorizedEntity: AuthorizedEntity ): Promise<void> {
         const session = this.sessions.get( serverSessionId );
         if( session == null || this.isExpired( session.expiresAt ) ) {
             throw new Error( "Authentication session is not active" );
@@ -116,7 +116,7 @@ export class GenericSessionManager implements SessionManager {
         }
     }
 
-    async authentication( serverSessionId: AuthenticationSessionId ): Promise<Authentication | undefined> {
+    async authentication( serverSessionId: string ): Promise<Authentication | undefined> {
         const session = this.sessions.get( serverSessionId );
         if( session == null ) {
             return undefined;
@@ -130,19 +130,19 @@ export class GenericSessionManager implements SessionManager {
         return session.authentication;
     }
 
-    serverSessionIdForClient( clientSessionId: string ): AuthenticationSessionId | undefined {
+    serverSessionIdForClient( clientSessionId: string ): string | undefined {
         return this.clientSessionIds.get( clientSessionId );
     }
 
-    databaseService( serverSessionId: AuthenticationSessionId ): DatabaseService | undefined {
+    databaseService( serverSessionId: string ): DatabaseService | undefined {
         return this.sessions.get( serverSessionId )?.databaseService;
     }
 
-    securityService( serverSessionId: AuthenticationSessionId ): SecurityService | undefined {
+    securityService( serverSessionId: string ): SecurityService | undefined {
         return this.sessions.get( serverSessionId )?.securityService;
     }
 
-    async removeSession( serverSessionId: AuthenticationSessionId ): Promise<boolean> {
+    async removeSession( serverSessionId: string ): Promise<boolean> {
         const session = this.sessions.get( serverSessionId );
         if( session == null ) {
             return false;
@@ -200,7 +200,7 @@ export class GenericSessionManager implements SessionManager {
         };
     }
 
-    private readonly sessions = new Map<AuthenticationSessionId, {
+    private readonly sessions = new Map<string, {
         clientSessionId: string;
         databaseService: DatabaseService;
         securityService: SecurityService;
@@ -208,7 +208,7 @@ export class GenericSessionManager implements SessionManager {
         authenticationFinished?: Promise<void>;
         expiresAt?: Date;
     }>();
-    private readonly clientSessionIds = new Map<string, AuthenticationSessionId>();
+    private readonly clientSessionIds = new Map<string, string>();
     private readonly startingClientSessionIds = new Set<string>();
-    private readonly startingServerSessionIds = new Set<AuthenticationSessionId>();
+    private readonly startingServerSessionIds = new Set<string>();
 }

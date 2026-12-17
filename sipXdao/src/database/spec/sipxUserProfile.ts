@@ -1,13 +1,4 @@
-import { BooleanProperty, DatabaseSubdocument, NumberProperty, SubdocumentProperty, TextProperty, TextsProperty } from "@dao/database";
-
-export interface SipxUserAddress extends DatabaseSubdocument {
-    readonly country: TextProperty;
-    readonly street: TextProperty;
-    readonly city: TextProperty;
-    readonly zip: TextProperty;
-    readonly officeDesignation: TextProperty;
-    readonly state: TextProperty;
-}
+import { Address, BooleanProperty, DatabaseSubdocument, NumberProperty, SubdocumentProperty, TextProperty, TextsProperty } from "@dao/database";
 
 export interface SipxUserProfile extends DatabaseSubdocument {
     readonly userName: TextProperty;
@@ -19,9 +10,9 @@ export interface SipxUserProfile extends DatabaseSubdocument {
     readonly companyName: TextProperty;
     readonly assistantName: TextProperty;
     readonly location: TextProperty;
-    readonly homeAddress: SubdocumentProperty<SipxUserAddress>;
-    readonly officeAddress: SubdocumentProperty<SipxUserAddress>;
-    readonly branchAddress: SubdocumentProperty<SipxUserAddress>;
+    readonly homeAddress: SubdocumentProperty<Address>;
+    readonly officeAddress: SubdocumentProperty<Address>;
+    readonly branchAddress: SubdocumentProperty<Address>;
     readonly cellPhoneNumber: TextProperty;
     readonly homePhoneNumber: TextProperty;
     readonly assistantPhoneNumber: TextProperty;

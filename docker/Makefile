@@ -7,6 +7,8 @@ SHELL      := /bin/bash
 COMPOSE    ?= docker compose
 SVC        ?= sipxecs
 SUBPROJECT ?= sipx
+DEV_IMAGE       = onrelay/sipxecs-rocky9:dev
+SNAPSHOT_IMAGE ?= onrelay/sipxecs-rocky9:installed
 EXEC_SIPX   = $(COMPOSE) exec -u sipx -w /src/sipxecs $(SVC)
 EXEC_ROOT   = $(COMPOSE) exec $(SVC)
 # Build output is appended here: tail -f docker/logs/sipxecs-build.log
@@ -14,7 +16,7 @@ LOG        ?= logs/sipxecs-build.log
 TEE         = 2>&1 | tee -a $(LOG)
 STAMP       = @mkdir -p $(dir $(LOG)) && echo "===== make $@ $$(date) =====" >> $(LOG)
 
-.PHONY: help image up down shell root-shell tmux tmux-logs configure build rpm install all setup status logs clean
+.PHONY: help image up down shell root-shell tmux tmux-logs configure build rpm install all setup status logs clean snapshot
 
 help:
 	@echo "make image      Build the Rocky Linux 9 image"
@@ -29,14 +31,26 @@ help:
 	@echo "make shell      Shell as sipx in /src/sipxecs"
 	@echo "make tmux       Join the shared root tmux session 'build' (su sipx to build)"
 	@echo "make tmux-logs  Join the shared root tmux session 'logs' (log tails)"
+	@echo "make snapshot   Stop the container, commit it to $(SNAPSHOT_IMAGE) and use that image from now on"
 	@echo "make down       Stop and remove the container (volumes kept)"
 	@echo "make clean      Remove container, image and all volumes (build tree included)"
 
 image:
-	$(COMPOSE) build
+	SIPXECS_IMAGE=$(DEV_IMAGE) $(COMPOSE) build
 
 up:
-	$(COMPOSE) up -d
+	$(if $(SIPXECS_IMAGE),SIPXECS_IMAGE=$(SIPXECS_IMAGE) )$(COMPOSE) up -d
+
+# Saves the installed system (sipX, MBX, databases, config) as an image and records
+# it in .env, so the next `make up` (after a compose.yaml change) recreates from it
+# instead of the empty dev image. Volumes are not part of the image and stay as they are.
+# Back to a fresh install: delete docker/.env, then make down and make up.
+snapshot:
+	docker stop -t 300 $(SVC)
+	docker commit -m "sipxecs installed system $$(date +%F)" $(SVC) $(SNAPSHOT_IMAGE)
+	echo "SIPXECS_IMAGE=$(SNAPSHOT_IMAGE)" > .env
+	docker start $(SVC)
+	@echo "Snapshot $(SNAPSHOT_IMAGE) recorded in .env. Run 'make up' to recreate from it."
 
 down:
 	$(COMPOSE) down

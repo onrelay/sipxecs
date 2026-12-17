@@ -1,5 +1,5 @@
 import { DatabasePlatforms } from "@dao/database";
-import type { RestRequestContext } from "../../../rest/restServer";
+import type { RestRequestContext } from "../../../rest/restRequestContext";
 import { AbstractRestDatabaseFilterAction } from "./abstractRestDatabaseFilterAction";
 
 export class RestDatabasePlatformFilterAction extends AbstractRestDatabaseFilterAction {

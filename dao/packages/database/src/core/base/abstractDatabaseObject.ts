@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable, LogRepresentation } from "@dao/common";
+import { AbstractObservable } from "@dao/common";
 import { DatabaseObject } from "../spec/databaseObject";
 import { PropertiesSelector } from "../types/propertiesSelector";
 import { PropertyType, PropertyTypes } from "../defs/propertyType";
@@ -28,10 +28,6 @@ import { DatabaseFactory } from "../spec/databaseFactory";
 
 
 export abstract class AbstractDatabaseObject extends AbstractObservable implements DatabaseObject {
-
-  [LogRepresentation]() : string {
-    return this.toString();
-  }
 
   toString() : string {
     const properties = Array.from( this.properties(), ([key, property]) => key + ": " + property.toString() );

@@ -1,11 +1,8 @@
 import { IncomingMessage, ServerResponse } from "node:http";
-import {
-    Authentication,
-    AuthenticationSessionId
-} from "@dao/authentication";
+import { Authentication } from "@dao/authentication";
 import { DatabaseFilter, DatabasePermissionDeniedError, DatabasePlatform, DatabasePlatforms, DatabaseRecord, databaseServiceFactory, HttpOperations, log } from "@dao/database";
 import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
-import { RestRequestContext } from "../../../rest/restServer";
+import { RestRequestContext } from "../../../rest/restRequestContext";
 import { ReadDocumentRecordAction } from "./readDocumentRecordAction";
 import { DocumentRecordsAction } from "./documentRecordsAction";
 import { CreateDocumentRecordAction } from "./createDocumentRecordAction";
@@ -20,9 +17,9 @@ import { RestDatabaseUriFilterAction } from "./restDatabaseUriFilterAction";
 export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter {
 
     constructor(
-        serverSessionIdForClient: ( clientSessionId: string ) => AuthenticationSessionId | undefined,
+        serverSessionIdForClient: ( clientSessionId: string ) => string | undefined,
         authentication: (
-            sessionId: AuthenticationSessionId
+            sessionId: string
         ) => Promise<Authentication | undefined>
     ) {
         super();
@@ -207,8 +204,8 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
 
     private readonly serverSessionIdForClient: (
         clientSessionId: string
-    ) => AuthenticationSessionId | undefined;
+    ) => string | undefined;
     private readonly authentication: (
-        sessionId: AuthenticationSessionId
+        sessionId: string
     ) => Promise<Authentication | undefined>;
 }

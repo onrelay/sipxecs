@@ -16,6 +16,7 @@ export { DatabaseQuery } from "./core/types/databaseQuery";
 export { DatabaseRecord } from "./core/types/databaseRecord";
 export { DatabaseSortOrder } from "./core/types/databaseSortOrder";
 export { DateRange } from "./core/types/dateRange";
+export { Geolocation } from "./core/types/geolocation";
 export { PropertiesSelector } from "./core/types/propertiesSelector";
 
 // Core Specifications (Interfaces & Descriptors)
@@ -72,6 +73,7 @@ export { TemplatedPropertiesImpl } from "./core/impl/templatedPropertiesImpl";
 
 // Documents Specifications, Base Classes & Implementations
 export { Address } from "./documents/spec/address";
+export { AddressImpl } from "./documents/impl/addressImpl";
 export { Change, ChangeTypePropertyKey } from "./documents/spec/change";
 export { AuthorizedEntity, AuthorizedEntityDocumentName } from "./documents/spec/authorizedEntity";
 export { Group, GroupDocumentName } from "./documents/spec/group";
@@ -156,4 +158,3 @@ export { TextsPropertyImpl } from "./properties/impl/textsPropertyImpl";
 // Backends
 export { AbstractFirestoreDatabaseManager } from "./backends/firestore/abstractFirestoreDatabaseManager";
 export { FirestoreConverter } from "./backends/firestore/firestoreConverter";
-

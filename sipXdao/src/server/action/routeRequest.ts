@@ -1,4 +1,4 @@
-import { AuthenticationSessionId, authenticationServiceFactory } from "@dao/authentication";
+import { authenticationServiceFactory } from "@dao/authentication";
 import { TLSSocket } from "node:tls";
 import { AbstractAction, AbstractState, log } from "@dao/common";
 import { ServerRestAuthenticationAdapter } from "@dao/server";

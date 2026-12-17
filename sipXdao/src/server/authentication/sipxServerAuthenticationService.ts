@@ -2,8 +2,7 @@ import { Context, log } from "@dao/common";
 import {
     AuthenticationCredentials,
     AuthenticationMethod,
-    Authentication,
-    AuthenticationSessionId
+    Authentication
 } from "@dao/authentication";
 import { AbstractSipxAuthenticationService } from "../../authentication/abstractSipxAuthenticationService";
 import { SipxAuthenticate } from "../action/sipxAuthenticate";
@@ -20,7 +19,7 @@ export class SipxServerAuthenticationService extends AbstractSipxAuthenticationS
         authenticationCredentials: AuthenticationCredentials,
         onLoginNotify: (
             authentication?: Authentication,
-            sessionId?: AuthenticationSessionId
+            sessionId?: string
         ) => Promise<void>,
         clientSessionId: string
     ): Promise<void> {

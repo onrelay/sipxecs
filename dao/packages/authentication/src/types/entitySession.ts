@@ -1,10 +1,8 @@
 import { Authentication } from "./authentication";
 
-export type AuthenticationSessionId = string;
-
 export type EntitySession = {
 
-    readonly sessionId: AuthenticationSessionId;
+    readonly sessionId: string;
 
     readonly authentication: Authentication;
 

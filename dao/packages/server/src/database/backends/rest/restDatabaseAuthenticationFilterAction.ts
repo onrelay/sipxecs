@@ -1,5 +1,5 @@
-import { Authentication, AuthenticationSessionId } from "@dao/authentication";
-import type { RestRequestContext } from "../../../rest/restServer";
+import { Authentication } from "@dao/authentication";
+import type { RestRequestContext } from "../../../rest/restRequestContext";
 import { AbstractRestDatabaseFilterAction } from "./abstractRestDatabaseFilterAction";
 
 export class RestDatabaseAuthenticationFilterAction extends AbstractRestDatabaseFilterAction {
@@ -7,7 +7,7 @@ export class RestDatabaseAuthenticationFilterAction extends AbstractRestDatabase
     constructor(
         context: RestRequestContext,
         private readonly authentication: (
-            sessionId: AuthenticationSessionId
+            sessionId: string
         ) => Promise<Authentication | undefined>
     ) {
         super( "restDatabaseAuthenticationFilter", context );

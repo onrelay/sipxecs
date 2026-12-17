@@ -1,9 +1,9 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import { TLSSocket } from "node:tls";
-import { AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods, AuthenticationService, Authentication, AuthenticationSessionId } from "@dao/authentication";
+import { AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods, AuthenticationService, Authentication } from "@dao/authentication";
 import { HttpOperation, HttpOperations } from "@dao/database";
 import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
-import type { RestRequestContext } from "../../../rest/restServer";
+import type { RestRequestContext } from "../../../rest/restRequestContext";
 
 const UrlBase = "http://localhost";
 const AuthenticationPath = "/authentication";
@@ -100,7 +100,7 @@ export class ServerRestAuthenticationAdapter extends AbstractServerRestAdapter {
         let notified = false;
         const onNotify = async (
             authentication?: Authentication,
-            sessionId?: AuthenticationSessionId
+            sessionId?: string
         ): Promise<void> => {
             if( notified || response.writableEnded ) {
                 return;

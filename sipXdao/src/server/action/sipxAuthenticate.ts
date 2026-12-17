@@ -3,8 +3,7 @@ import {
     AuthorizedEntityTypes,
     AuthenticationCredentials,
     AuthenticationMethod,
-    AuthenticationMethods,
-    AuthenticationSessionId
+    AuthenticationMethods
 } from "@dao/authentication";
 import { AbstractAction, AbstractState, AllSessions, UniqueId } from "@dao/common";
 import { CollectionDatabase, Comparators, DatabasePlatforms, databaseServiceFactory } from "@dao/database";
@@ -22,7 +21,7 @@ export type SipxAuthenticateParameters = {
 
 export class SipxAuthenticate extends AbstractAction<{
     authentication?: Authentication;
-    sessionId?: AuthenticationSessionId;
+    sessionId?: string;
 }> {
 
     private static StartState = class extends AbstractState {
@@ -143,7 +142,7 @@ export class SipxAuthenticate extends AbstractAction<{
 
     result(): {
         authentication?: Authentication;
-        sessionId?: AuthenticationSessionId;
+        sessionId?: string;
     } {
         return {
             authentication: this.authenticationResult,
@@ -153,7 +152,7 @@ export class SipxAuthenticate extends AbstractAction<{
         };
     }
 
-    readonly serverSessionId: AuthenticationSessionId;
+    readonly serverSessionId: string;
     private authenticationResult?: Authentication;
     protected readonly startState: AbstractState;
 }
