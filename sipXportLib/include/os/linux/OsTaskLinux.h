@@ -191,14 +191,15 @@ public:
 protected:
 
    /// Wait until the task is shut down and the run method has exited.
-   virtual UtlBoolean waitUntilShutDown(int milliSecToWait = 20 * OsTime::MSECS_PER_SEC);
+   virtual UtlBoolean waitUntilShutDown(
+      int milliSecToWait = 20 * OsTime::MSECS_PER_SEC);
    /**<
     * Any subclass of OsTask should call this method in
     * the destructor to protect access to any members which are
     * used by the run method.
     *
-    * @NOTE If milliSecToWait expires, the thread is assumed to be hung,
-    * and the entire process is aborted with a critical error.
+    * @NOTE If milliSecToWait expires, this returns FALSE. The caller must
+    * keep the task object alive until the thread terminates.
     */
 
 /* //////////////////////////// PRIVATE /////////////////////////////////// */

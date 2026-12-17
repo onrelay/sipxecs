@@ -49,6 +49,8 @@
 // EXTERNAL VARIABLES
 // CONSTANTS
 
+static const int CLIENT_SHUTDOWN_WAIT_MILLISECONDS = 1000;
+
 // All requests must contain at least 72 characters:
 /*
 X Y SIP/2.0 \n\r
@@ -248,13 +250,22 @@ void SipClient::shutdown()
 
       requestShutdown();
 
-      if(isStarted() || isShuttingDown())
+      if (mClientSocket && !mbSharedSocket)
       {
-        waitUntilShutDown();
+         mClientSocket->interrupt();
       }
+   }
 
+   if (isStarted() || isShuttingDown())
+   {
+      waitUntilShutDown(CLIENT_SHUTDOWN_WAIT_MILLISECONDS);
+   }
+
+   if (isShutDown())
+   {
       OsServerTaskWaitable::shutdown();
    }
+
 }
 
 /* ============================ MANIPULATORS ============================== */

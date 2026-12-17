@@ -423,19 +423,13 @@ UtlBoolean OsTaskLinux::waitUntilShutDown(int milliSecToWait)
 
       if (OS_WAIT_TIMEOUT == mDeleteGuard.acquire(milliSecToWait))
       {
-         // the task we're waiting for is unresponsive - destroy the process.
          Os::Logger::instance().log(FAC_KERNEL, PRI_CRIT,
                        "OsTaskLinux::waitUntilShutDown "
-                       "'%s' failed to terminate after %d.%03d seconds - aborting process",
+                       "'%s' failed to terminate after %d.%03d seconds",
                        taskName.data(), milliSecToWait / OsTime::MSECS_PER_SEC,
                        milliSecToWait % OsTime::MSECS_PER_SEC);
 
-         assert(false);  // core dump to find deadlock
-         /*
-          * If you hit the above, look at each of the threads - set the frame pointer
-          * to the OsTask::run in each thread, and print this->mName until you find
-          * the one that matches taskName.  That is the thread that did not exit in time.
-          */
+         return FALSE;
       }
       else
       {

@@ -249,6 +249,9 @@ public:
    virtual void close();
    //: Closes the socket
 
+   void interrupt();
+   //: Interrupt pending I/O without freeing the socket object
+
    virtual void makeNonblocking();
    virtual void makeBlocking();
    //: Make the connect and all subsequent operations blocking

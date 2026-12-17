@@ -678,6 +678,21 @@ void OsSocket::close()
    }
 }
 
+void OsSocket::interrupt()
+{
+   int descriptor = socketDescriptor;
+   if (descriptor > OS_INVALID_SOCKET_DESCRIPTOR)
+   {
+#     if defined(_WIN32)
+      ::shutdown(descriptor, SD_BOTH);
+#     elif defined(_VXWORKS) || defined(__pingtel_on_posix__)
+      ::shutdown(descriptor, SHUT_RDWR);
+#     else
+#       error Unsupported target platform.
+#     endif
+   }
+}
+
 const char* socketType_UNKNOWN = "UNKNOWN";
 const char* socketType_TCP = "TCP";
 const char* socketType_UDP = "UDP";
