@@ -136,8 +136,8 @@ From scratch to working calls:
 #. Run ``sipxecs-setup`` as root. Answer **no** to the network settings question;
    Docker manages the container's network, host name and ``/etc/hosts``.
 
-#. Log in at https://localhost/sipxconfig/app (self-signed certificate; port 8443
-   once MBX is installed) and
+#. Log in at https://localhost/sipxconfig/app (self-signed certificate;
+   https://localhost:8443/sipxconfig/app once MBX is installed) and
    set the superadmin password on the first visit.
 
 Placing a call from a local client
@@ -185,6 +185,9 @@ Make targets
      - Starts the container (systemd as PID 1).
    * - ``make down``
      - Stops and removes the container. The volumes are kept.
+   * - ``make snapshot``
+     - Stops the container, commits it to ``onrelay/sipxecs-rocky9:installed``
+       and records that image in ``docker/.env``. See `Snapshots`_.
    * - ``make tmux``
      - Attaches to the shared root tmux session ``build``.
    * - ``make tmux-logs``
@@ -248,7 +251,30 @@ What survives a restart
   keeps only the volumes: the RPMs and the dnf and mock caches. The installed
   RPMs, the build dependencies, ``/etc/sipxpbx``, ``/var/sipxdata`` and the
   PostgreSQL and MongoDB data are lost. Redo the install, ``sipxecs-setup`` and
-  the sipXconfig settings.
+  the sipXconfig settings, or take a snapshot first.
+
+Snapshots
+---------
+
+Docker can't change a container's published ports or other compose settings in
+place: it recreates the container. To keep the installed system (sipX, MBX, the
+databases and all settings) across a recreate, take a snapshot first:
+
+.. code-block:: bash
+
+   make snapshot
+   make up
+
+``make snapshot`` stops the container cleanly, commits it to the image
+``onrelay/sipxecs-rocky9:installed``, writes
+``SIPXECS_IMAGE=onrelay/sipxecs-rocky9:installed`` to ``docker/.env``
+(gitignored) and starts the container again. From then on ``make up`` recreates
+from the snapshot with the current ``compose.yaml``. The volumes aren't part of
+the image and stay as they are. The image is about 8 GB; a new snapshot replaces
+it. ``make image`` always builds the plain dev image.
+
+To go back to a fresh install, delete ``docker/.env``, then run ``make down``
+and ``make up``.
 
 Network settings
 ----------------

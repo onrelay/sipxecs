@@ -1,5 +1,5 @@
 {
-    "host": "127.0.0.1",
+    "host": "localhost",
     
     "path": "/sipxconfig",
 
@@ -7,7 +7,7 @@
 
     "emulator": {
         "adminUsername": "superadmin",
-        "host": "t01.mbx.onrelay.net",
+        "host": "127.0.0.1",
         "port": 8443
     }
 }
