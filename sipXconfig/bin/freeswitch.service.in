@@ -6,7 +6,6 @@ After=network-online.target syslog.target
 [Service]
 Type=forking
 ExecStart=@SIPX_SERVICEDIR@/freeswitch start
-RemainAfterExit=true
 ExecStop=@SIPX_SERVICEDIR@/freeswitch stop
 StandardOutput=journal
 PIDFile=/run/freeswitch/freeswitch.pid

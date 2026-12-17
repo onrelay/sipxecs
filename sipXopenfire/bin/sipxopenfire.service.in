@@ -4,7 +4,6 @@ After=network-online.target syslog.target
 
 [Service]
 Type=forking
-RemainAfterExit=true
 EnvironmentFile=-/etc/sysconfig/openfire
 ExecStart=/etc/init.d/sipxopenfire start
 ExecStop=/etc/init.d/sipxopenfire stop

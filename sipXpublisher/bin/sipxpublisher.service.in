@@ -7,7 +7,6 @@ Requires=postgresql.service mongod.service
 [Service]
 Type=forking
 ExecStart=@SIPX_SERVICEDIR@/sipxpublisher start
-RemainAfterExit=true
 ExecStop=@SIPX_SERVICEDIR@/sipxpublisher stop
 StandardOutput=journal
 PIDFile=/run/sipxpbx/sipxpublisher/sipxpublisher.pid
