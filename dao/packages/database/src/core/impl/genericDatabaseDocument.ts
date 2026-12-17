@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { Monitor, Observable, Observation } from "@dao/common";
+import { Monitor, NamespaceSeparator, Observable, Observation } from "@dao/common";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { DateProperty } from "../../properties/spec/dateProperty";
 import { CollectionDatabase } from "../spec/collectionDatabase";
@@ -14,7 +14,6 @@ import { AbstractDatabaseObject } from "../base/abstractDatabaseObject";
 import { ReferenceHandle } from "./referenceHandle";
 import { DatePropertyImpl } from "../../properties/impl/datePropertyImpl";
 import { SymbolicOwnersProperty } from "../../properties/spec/symbolicOwnersProperty";
-import { DatabaseAccess } from "./databaseAccess";
 import { log } from "./genericDatabaseService";
 import { ChangesCollection, NewObjectId, OwnerIds } from "../spec/databaseService";
 import { DatabaseFactory, DatabasePrefixElements } from "../spec/databaseFactory";
@@ -28,7 +27,6 @@ import { ReferencePropertyImpl } from "../../properties/impl/referencePropertyIm
 import { BooleanPropertyImpl } from "../../properties/impl/booleanPropertyImpl";
 import { DatabaseDocumentNameKey } from "../spec/databaseDocument";
 import { KeysCollectionName } from "../../documents/spec/key";
-import { authorizationServiceFactory, AuthorizationTypes, NamespaceSeparator } from "@dao/authorization";
 import { GenericDatabaseFactory } from "./genericDatabaseFactory";
 import { DatabaseManager } from "../spec/databaseManager";
 
@@ -88,7 +86,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
                 
             log.warn(  "("+documentName+")", "constructor()", "Error creating database document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -109,7 +107,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "create()", "Error creating database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -136,7 +134,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "read()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -154,25 +152,26 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "update()", "Error updating database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
-    async delete(): Promise<void> {
+    async delete(): Promise<boolean> {
 
         //log.traceIn( "("+this.name.value()!+")", "delete()", this.referenceHandle().title );
 
         try {
 
-            await this.collectionDatabase.deleteDocument( this );
+            const deleted = await this.collectionDatabase.deleteDocument( this );
 
             //log.traceOut( "("+this.name.value()!+")", "delete()", this.referenceHandle().title );
+            return deleted;
 
         } catch( error ) {
             
             log.warn( "("+this.name.value()!+")", "delete()", "Error deleting database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -191,7 +190,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "move()", "Error moving database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -329,7 +328,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerDocumentId()", "Error reading owner document ID", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -373,7 +372,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerDocumentId()", "Error owner document IDs", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -433,7 +432,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "symbolicOwnerDocumentIds()", "Error owner document IDs", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -492,7 +491,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerDocumentPath()", "Error owner document path", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -545,7 +544,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerDocumentId()", "Error document paths", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -574,7 +573,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "emptyOwnerDocument()", "Error reading owner document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -613,7 +612,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "emptyOwnerDocuments()", "Error reading owner documentd", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -640,7 +639,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "ownerDocument()", "Error reading owner document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -679,7 +678,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "ownerDocuments()", "Error reading owner documentd", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -717,7 +716,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "ownerCollection()", "Error reading owner collection", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -771,7 +770,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerCollections()", "Error database path", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -806,7 +805,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "ownerCollectionGroup()", "Error reading owner collection", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -856,7 +855,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "ownerCollectionGroups()", "Error database path", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -918,7 +917,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "parentDatabases()", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -956,7 +955,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
             log.warn("parentCollection()", "Error reading parent collection", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -992,7 +991,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "parentCollections()", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1029,7 +1028,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
             log.warn("(" + this.name.value()! + ")", "parentCollection()", "Error reading parent collection", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1067,7 +1066,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "parentCollectionGroups()", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1100,7 +1099,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
             log.warn( "parentCollectionProperty()", "Error reading parent collection", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1138,7 +1137,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "parentCollectionProperties()", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1164,7 +1163,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.name.value()!+")", "duplicate()", "Error copying database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1187,7 +1186,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "subscribe()", "Error adding new monitor", monitor, error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1215,7 +1214,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch( error ) {
             log.warn( "("+this.collectionDatabase.collectionName()+")", "monitor()", "Error monitoring document", error );
   
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1252,7 +1251,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("(" + this.collectionDatabase.collectionName()+ ")", "monitor()", "Error subscribing to database", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
 
     }
@@ -1271,7 +1270,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             
             log.warn( "("+this.collectionDatabase.collectionName+")", "release()", "Error releasing database objects", error );
   
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1341,7 +1340,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
 
             log.warn("fromRecord()", "Error reading document", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1414,7 +1413,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("toRecord()", "Error writing database document to data", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1616,7 +1615,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("Error filtering document", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1631,27 +1630,6 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
             excludePropertyTypes: [PropertyTypes.Collection]
 
         } as PropertiesSelector;
-    }
-
-
-    databaseAccess() : DatabaseAccess {
-        const documentNamespace = this.path().replaceAll( "/", NamespaceSeparator );
-        const accessOverride = this.collectionDatabase.databaseManager.databaseAccessForPath( this.path() );
-        if( accessOverride != null ) {
-            return accessOverride;
-        }
-
-        const databaseAccess = 
-            new DatabaseAccess( 
-                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.List, documentNamespace ),
-                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Create, documentNamespace ),
-                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Read, documentNamespace ),
-                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Update, documentNamespace ),
-                authorizationServiceFactory.get()!.isAuthorized( AuthorizationTypes.Delete, documentNamespace )
-            );   
-
-        //log.traceInOut( "databaseAccess()", {databaseAccess} )
-        return databaseAccess;
     }
 
 
@@ -1684,7 +1662,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("Error validating properties for database document", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1709,7 +1687,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("Error updating keys for database document", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -1732,7 +1710,7 @@ export class GenericDatabaseDocument extends AbstractDatabaseObject implements D
         } catch (error) {
             log.warn("Error disabling keys for database document", error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

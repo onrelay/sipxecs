@@ -20,11 +20,9 @@ export class DeleteDocumentRecordAction extends AbstractDocumentRecordAction<boo
 
             try {
                 await action.initializeDatabaseServices();
-                const databaseManager = action.databaseManager;
-                const record = await databaseManager.readDocumentRecord( action.uri );
-                if( record != null &&
-                    record.path === databaseManager.databaseFactory().uriToPath( action.uri ) ) {
-                    action.deleted = await databaseManager.deleteDocumentRecord( action.uri );
+                const document = action.databaseManager.databaseFactory().newDocumentFromUri( action.uri );
+                if( document != null && !document.isNew() ) {
+                    action.deleted = await document.delete();
                 }
                 await action.finish();
             } catch( error ) {

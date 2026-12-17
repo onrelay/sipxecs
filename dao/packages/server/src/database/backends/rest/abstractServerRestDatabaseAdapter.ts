@@ -1,9 +1,9 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import {
-    AuthenticatedEntity,
+    Authentication,
     AuthenticationSessionId
 } from "@dao/authentication";
-import { DatabaseFilter, DatabasePlatform, DatabasePlatforms, DatabaseRecord, databaseServiceFactory, HttpOperations, log } from "@dao/database";
+import { DatabaseFilter, DatabasePermissionDeniedError, DatabasePlatform, DatabasePlatforms, DatabaseRecord, databaseServiceFactory, HttpOperations, log } from "@dao/database";
 import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
 import { RestRequestContext } from "../../../rest/restServer";
 import { ReadDocumentRecordAction } from "./readDocumentRecordAction";
@@ -16,19 +16,18 @@ import { RestDatabaseSessionFilterAction } from "./restDatabaseSessionFilterActi
 import { RestDatabasePlatformFilterAction } from "./restDatabasePlatformFilterAction";
 import { RestDatabaseNameFilterAction } from "./restDatabaseNameFilterAction";
 import { RestDatabaseUriFilterAction } from "./restDatabaseUriFilterAction";
-import { RestDatabaseAccessFilterAction } from "./restDatabaseAccessFilterAction";
 
 export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter {
 
     constructor(
         serverSessionIdForClient: ( clientSessionId: string ) => AuthenticationSessionId | undefined,
-        authenticatedEntity: (
+        authentication: (
             sessionId: AuthenticationSessionId
-        ) => Promise<AuthenticatedEntity | undefined>
+        ) => Promise<Authentication | undefined>
     ) {
         super();
         this.serverSessionIdForClient = serverSessionIdForClient;
-        this.authenticatedEntity = authenticatedEntity;
+        this.authentication = authentication;
     }
 
     async handleRequest( requestContext: RestRequestContext ): Promise<void> {
@@ -44,14 +43,12 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
         log.traceIn( "handleRequest()", request.method, uri );
 
         try {
-            const accessFilter = new RestDatabaseAccessFilterAction( requestContext );
             const filters = [
                 new RestDatabaseSessionFilterAction( requestContext, this.serverSessionIdForClient ),
-                new RestDatabaseAuthenticationFilterAction( requestContext, this.authenticatedEntity ),
+                new RestDatabaseAuthenticationFilterAction( requestContext, this.authentication ),
                 new RestDatabasePlatformFilterAction( requestContext ),
                 new RestDatabaseNameFilterAction( requestContext ),
-                new RestDatabaseUriFilterAction( requestContext ),
-                accessFilter
+                new RestDatabaseUriFilterAction( requestContext )
             ];
             for( const filter of filters ) {
                 if( !await filter.execute() ) {
@@ -137,10 +134,6 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
                 return;
             }
 
-            if( result instanceof Map ) {
-                result = accessFilter.filterRecords( result );
-            }
-
             if( result == null || result === false ) {
                 response.statusCode = 404;
                 response.end();
@@ -160,8 +153,12 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
             log.traceOut( "handleRequest()", request.method, uri );
         } catch( error ) {
             log.warn( "handleRequest()", "Error handling REST request", request.method, uri, error );
-            response.statusCode = requestContext.sessionId != null &&
-                databaseServiceFactory.get( requestContext.sessionId ) == null ? 403 : 500;
+            if( requestContext.sessionId != null && databaseServiceFactory.get( requestContext.sessionId ) == null ) {
+                response.statusCode = 403;
+                response.end();
+                return;
+            }
+            response.statusCode = error instanceof DatabasePermissionDeniedError ? 403 : 500;
             response.end( (error as Error).message );
         }
     }
@@ -211,7 +208,7 @@ export class AbstractServerRestDatabaseAdapter extends AbstractServerRestAdapter
     private readonly serverSessionIdForClient: (
         clientSessionId: string
     ) => AuthenticationSessionId | undefined;
-    private readonly authenticatedEntity: (
+    private readonly authentication: (
         sessionId: AuthenticationSessionId
-    ) => Promise<AuthenticatedEntity | undefined>;
+    ) => Promise<Authentication | undefined>;
 }

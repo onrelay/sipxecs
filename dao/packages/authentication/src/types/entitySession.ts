@@ -1,4 +1,4 @@
-import { AuthenticatedEntity } from "./authenticatedEntity";
+import { Authentication } from "./authentication";
 
 export type AuthenticationSessionId = string;
 
@@ -6,7 +6,7 @@ export type EntitySession = {
 
     readonly sessionId: AuthenticationSessionId;
 
-    readonly authenticatedEntity: AuthenticatedEntity;
+    readonly authentication: Authentication;
 
     readonly createdAt: Date;
 

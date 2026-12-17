@@ -2,6 +2,10 @@ export const AuthorizationTypeName = "authorizationType";
 
 export const AuthorizationTypes = {
 
+    None : "none", // grants no operations
+
+    All : "all", // includes every operation
+
     List : "list",
 
     Create : "create",

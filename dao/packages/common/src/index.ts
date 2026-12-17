@@ -24,6 +24,8 @@ export { Target, Targets } from "./defs/target"
 export { Platform, Platforms } from "./defs/platform"
 
 export { Configuration } from "./types/configuration"
+export { AuthorizationType, AuthorizationTypes, AuthorizationTypeName } from "./defs/authorizationType"
+export { Authorization, NamespaceSeparator, ListSeparator, SingleWildcard, MultipleWildcard } from "./types/authorization"
 export { Language, Languages, LanguageName } from "./defs/language"
 
 export { StateMachine } from "./spec/stateMachine";
@@ -31,4 +33,3 @@ export { State } from "./spec/state";
 export { AbstractStateMachine } from "./base/abstractStateMachine";
 export { AbstractAction } from "./base/abstractAction";
 export { AbstractState } from "./base/abstractState";
-

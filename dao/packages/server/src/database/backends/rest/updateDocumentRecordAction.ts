@@ -6,11 +6,11 @@ export class UpdateDocumentRecordAction extends AbstractWriteDocumentRecordActio
     }
 
     protected async writeDocumentRecord(): Promise<void> {
-        const existingRecord = await this.databaseManager.readDocumentRecord( this.uri );
-        if( existingRecord == null ||
-            existingRecord.path !== this.databaseManager.databaseFactory().uriToPath( this.uri ) ) {
-            throw new Error( "Document does not exist at requested path" );
+        const document = this.databaseManager.databaseFactory().newDocumentFromUri( this.uri );
+        if( document == null ) {
+            throw new Error( "Invalid document URI: " + this.uri );
         }
-        await this.databaseManager.updateDocumentRecord( this.uri, this.documentRecord );
+        document.fromRecord( { ...this.documentRecord } );
+        await document.update( true );
     }
 }

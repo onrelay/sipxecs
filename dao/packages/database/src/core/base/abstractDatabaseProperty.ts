@@ -1,15 +1,13 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable, Language, Monitor, Observation, Observations } from "@dao/common";
+import { AbstractObservable, Language, Monitor, NamespaceSeparator, Observation, Observations } from "@dao/common";
 import { DatabaseProperty } from "../spec/databaseProperty";
 import { DatabaseObject } from "../spec/databaseObject";
 import { PropertyType } from "../defs/propertyType";
 import { DatabaseDocument } from "../spec/databaseDocument";
-import { DatabaseAccess } from "../impl/databaseAccess";
 import { log } from "../impl/genericDatabaseService";
 import { AbstractDatabaseObject } from "./abstractDatabaseObject";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseFactory } from "../spec/databaseFactory";
-import { NamespaceSeparator } from "@dao/authorization";
 
 export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable implements DatabaseProperty<Value> {
 
@@ -88,6 +86,10 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
     namespace() : string {
         return this.parent.namespace() + NamespaceSeparator + this.key();
+    }
+
+    namespaceValue() : string | undefined {
+        throw new Error( "Property type does not support namespace values: " + this.type );
     }
 
     isChanged() : boolean {
@@ -184,12 +186,6 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
     protected setPreviousValues( previousValues : Array<Value | undefined> ) {
         this._previousValues.length = 0;
         Object.assign( this._previousValues, previousValues );
-    }
-
-    databaseAccess() : DatabaseAccess {
-        let access = this.parent.databaseAccess();
-
-        return access;
     }
 
     validate() : Error | undefined {
@@ -325,7 +321,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateAuthorizedEntityKeys();
             }
 
         } catch (error) {
@@ -337,7 +333,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateAuthorizedEntityKeys();
             }
 
         } catch (error) {
@@ -349,7 +345,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateAuthorizedEntityKeys();
             }
 
         } catch (error) {
@@ -361,7 +357,7 @@ export abstract class AbstractDatabaseProperty<Value> extends AbstractObservable
 
         try {
             if( this.encrypted() ) {
-                await this.databaseFactory().databaseService.updateCurrentEntityKeys();
+                await this.databaseFactory().databaseService.updateAuthorizedEntityKeys();
             }
 
         } catch (error) {

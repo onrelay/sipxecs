@@ -1,6 +1,6 @@
 import { Service } from "@dao/common";
 import { DatabaseFactory } from "./databaseFactory";
-import { Entity } from "../../documents/spec/entity";
+import { AuthorizedEntity } from "../../documents/spec/authorizedEntity";
 import { DatabasePlatform } from "../defs/databasePlatform";
 import { SecurityService } from "@dao/security";
 
@@ -28,17 +28,17 @@ export interface DatabaseService extends Service {
 
     start() : Promise<void>;
 
-    updateCurrentEntity( 
+    updateAuthorizedEntity(
         entityCollectionName : string, 
-        authId : string ) : Promise<Entity | undefined>; 
+        authId : string ) : Promise<AuthorizedEntity | undefined>;
 
-    setCurrentEntity( entity? : Entity) : Promise<void>;
+    setAuthorizedEntity( entity? : AuthorizedEntity) : Promise<void>;
 
-    currentEntity() : Entity | undefined;
+    authorizedEntity() : AuthorizedEntity | undefined;
 
-    updateCurrentEntityKeys() : Promise<void>;
+    updateAuthorizedEntityKeys() : Promise<void>;
 
-    clearCurrentEntityKeys() : Promise<void>;
+    clearAuthorizedEntityKeys() : Promise<void>;
 
     readonly securityService?: SecurityService;
 

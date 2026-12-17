@@ -8,11 +8,13 @@ import { CollectionPropertyImpl } from "../../properties/impl/collectionProperty
 import { KeyFormats, KeyStatuses, KeyTypes } from "@dao/security";
 import { TextProperty } from "../../properties/spec/textProperty";
 import { TextPropertyImpl } from "../../properties/impl/textPropertyImpl";
-import { Entity } from "../spec/entity";
+import { AuthorizedEntity } from "../spec/authorizedEntity";
+import { Authorization, AuthorizationType, AuthorizationTypes, ListSeparator, MultipleWildcard, NamespaceSeparator, SingleWildcard } from "@dao/common";
+import { DatabaseEntity } from "../../core/spec/databaseEntity";
 
-export abstract class AbstractEntity extends GenericDatabaseDocument implements Entity {
+export abstract class AbstractAuthorizedEntity extends GenericDatabaseDocument implements AuthorizedEntity {
 
-    constructor( entityDocumentName : string, entityCollection : CollectionDatabase<Entity>, documentPath? : string ) {
+    constructor( entityDocumentName : string, entityCollection : CollectionDatabase<AuthorizedEntity>, documentPath? : string ) {
 
         super( entityDocumentName, entityCollection, documentPath ); 
 
@@ -21,15 +23,124 @@ export abstract class AbstractEntity extends GenericDatabaseDocument implements 
 
             this.keys = new CollectionPropertyImpl<Key>( this, KeysCollectionName );
 
+            const configuredRules: unknown = this.databaseFactory().databaseService.context.configuration.config(
+                "authorizations", entityDocumentName
+            );
+            if( !Array.isArray( configuredRules ) ) {
+                throw new Error( "Invalid authorization rules for " + entityDocumentName );
+            }
+            for( const rule of configuredRules ) {
+                if( !AbstractAuthorizedEntity.isAuthorization( rule ) ) {
+                    throw new Error( "Invalid authorization rule for " + entityDocumentName );
+                }
+                this.authorizations.push( {
+                    namespace: rule.namespace,
+                    authorizationTypes: [...rule.authorizationTypes]
+                } );
+            }
+
             //log.traceInOut( "constructor()", OrganizationsCollection );
 
         } catch( error ) {
 
             log.warn( "constructor()", "Error initializing entity", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
+
+    private static isAuthorizationType( value: unknown ): value is AuthorizationType {
+        return typeof value === "string" && Object.values<string>( AuthorizationTypes ).includes( value );
+    }
+
+    private static isAuthorization( value: unknown ): value is Authorization {
+        if( value == null || typeof value !== "object" || Array.isArray( value ) ) {
+            return false;
+        }
+        const rule = value as Record<string, unknown>;
+        return typeof rule.namespace === "string" && rule.namespace.trim().length > 0 &&
+            Array.isArray( rule.authorizationTypes ) &&
+            rule.authorizationTypes.every( AbstractAuthorizedEntity.isAuthorizationType );
+    }
+
+    isAuthorized( authorizationType : AuthorizationType, namespace : string ) : boolean {
+        const authorization = this.authorizations.find( rule => this.matchesNamespace( rule.namespace, namespace ) );
+        if( authorization == null || authorizationType === AuthorizationTypes.None ) {
+            return false;
+        }
+        return authorization.authorizationTypes.includes( AuthorizationTypes.All ) ||
+            authorization.authorizationTypes.includes( authorizationType ) ||
+            ( authorization.authorizationTypes.includes( AuthorizationTypes.Write ) &&
+                ( authorizationType === AuthorizationTypes.Create ||
+                  authorizationType === AuthorizationTypes.Update ||
+                  authorizationType === AuthorizationTypes.Delete ) );
+    }
+
+    allowList( databaseEntity : DatabaseEntity ) : boolean {
+        return this.isAuthorized( AuthorizationTypes.List, databaseEntity.namespace() );
+    }
+
+    allowCreate( databaseEntity : DatabaseEntity ) : boolean {
+        return this.isAuthorized( AuthorizationTypes.Create, databaseEntity.namespace() );
+    }
+
+    allowRead( databaseEntity : DatabaseEntity ) : boolean {
+        return this.isAuthorized( AuthorizationTypes.Read, databaseEntity.namespace() );
+    }
+
+    allowUpdate( databaseEntity : DatabaseEntity ) : boolean {
+        return this.isAuthorized( AuthorizationTypes.Update, databaseEntity.namespace() );
+    }
+
+    allowDelete( databaseEntity : DatabaseEntity ) : boolean {
+        return this.isAuthorized( AuthorizationTypes.Delete, databaseEntity.namespace() );
+    }
+
+    private matchesNamespace( pattern : string, namespace : string ) : boolean {
+        const patternElements = pattern.split( NamespaceSeparator );
+        const namespaceElements = namespace.split( NamespaceSeparator );
+        const matches = ( patternIndex : number, namespaceIndex : number ) : boolean => {
+            if( patternIndex === patternElements.length ) {
+                return true;
+            }
+            const element = patternElements[patternIndex];
+            if( element === MultipleWildcard ) {
+                if( patternIndex === patternElements.length - 1 ) {
+                    return namespaceIndex < namespaceElements.length;
+                }
+                for( let index = namespaceIndex; index <= namespaceElements.length; index++ ) {
+                    if( matches( patternIndex + 1, index ) ) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            if( namespaceIndex >= namespaceElements.length ||
+                !element.split( ListSeparator ).some( alternative =>
+                    ( alternative === SingleWildcard && namespaceElements[namespaceIndex].length > 0 ) ||
+                    this.matchesNamespaceAlternative( alternative, namespaceElements[namespaceIndex] ) ) ) {
+                return false;
+            }
+            return matches( patternIndex + 1, namespaceIndex + 1 );
+        };
+        return matches( 0, 0 );
+    }
+
+    private matchesNamespaceAlternative( alternative : string, namespaceElement : string ) : boolean {
+        const placeholder = /^\{([^{}]+)\}$/.exec( alternative );
+        if( placeholder == null ) {
+            return alternative === namespaceElement;
+        }
+        const property = this.property( placeholder[1] );
+        if( property == null || property.parent !== this ) {
+            throw new Error( "Authorization namespace references unknown entity property: " + placeholder[1] );
+        }
+        const value = property.namespaceValue();
+        return value != null && namespaceElement.length > 0 &&
+            value.split( ListSeparator ).some( item => item.length > 0 && item === namespaceElement );
+    }
+
+    readonly authorizations : Authorization[] = [];
 
     async updateKeys() : Promise<boolean> {
 

@@ -1,0 +1,8 @@
+{
+    "sipxUser": [
+        {
+            "namespace": ":rest:sipx:users:{id}",
+            "authorizationTypes": ["read"]
+        }
+    ]
+}

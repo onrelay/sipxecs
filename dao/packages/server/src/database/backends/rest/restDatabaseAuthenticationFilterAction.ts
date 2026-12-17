@@ -1,4 +1,4 @@
-import { AuthenticatedEntity, AuthenticationSessionId } from "@dao/authentication";
+import { Authentication, AuthenticationSessionId } from "@dao/authentication";
 import type { RestRequestContext } from "../../../rest/restServer";
 import { AbstractRestDatabaseFilterAction } from "./abstractRestDatabaseFilterAction";
 
@@ -6,9 +6,9 @@ export class RestDatabaseAuthenticationFilterAction extends AbstractRestDatabase
 
     constructor(
         context: RestRequestContext,
-        private readonly authenticatedEntity: (
+        private readonly authentication: (
             sessionId: AuthenticationSessionId
-        ) => Promise<AuthenticatedEntity | undefined>
+        ) => Promise<Authentication | undefined>
     ) {
         super( "restDatabaseAuthenticationFilter", context );
     }
@@ -18,21 +18,20 @@ export class RestDatabaseAuthenticationFilterAction extends AbstractRestDatabase
             return false;
         }
 
-        const authenticatedEntity = await this.authenticatedEntity(
+        const authentication = await this.authentication(
             this.context.sessionId
         );
-        if( authenticatedEntity == null ) {
+        if( authentication == null ) {
             return false;
         }
 
         const databaseService = this.databaseService();
-        const currentEntity = databaseService?.currentEntity();
-        if( databaseService == null || currentEntity == null ) {
+        const authorizedEntity = databaseService?.authorizedEntity();
+        if( databaseService == null || authorizedEntity == null ) {
             return false;
         }
 
-        await databaseService.setCurrentEntity( currentEntity );
-        this.context.authenticatedEntity = authenticatedEntity;
+        this.context.authentication = authentication;
         return true;
     }
 }

@@ -1,3 +1,4 @@
+import { AuthorizationTypes } from "@dao/common";
 import { DatabaseRecord } from "../../core/types/databaseRecord";
 import { GenericDatabaseDocument } from "../../core/impl/genericDatabaseDocument";
 import { AbstractDatabaseProperty } from "../../core/base/abstractDatabaseProperty";
@@ -7,7 +8,6 @@ import { DatabaseObject } from "../../core/spec/databaseObject";
 import { ReferenceHandle } from "../../core/impl/referenceHandle";
 import { DocumentProperty } from "../spec/documentProperty";
 import { PropertyType } from "../../core/defs/propertyType";
-import { DatabaseAccess } from "../../core/impl/databaseAccess";
 import { databaseServiceFactory } from "../../core/impl/databaseServiceFactory";
 import { log } from "../../core/impl/genericDatabaseService";
 
@@ -42,6 +42,10 @@ export abstract class AbstractDocumentProperty<DerivedDocument extends DatabaseD
 
     value() {
         return this.referenceHandle();
+    }
+
+    namespaceValue() : string | undefined {
+        return this.id();
     }
 
     setValue( value : ReferenceHandle<DerivedDocument> | undefined ) : void {
@@ -315,29 +319,6 @@ export abstract class AbstractDocumentProperty<DerivedDocument extends DatabaseD
         }    
     }
 
-    databaseAccess(): DatabaseAccess {
-
-        //log.traceIn( "userAccess()" );
-
-        try {
-            const sources = this.databases();
-
-            if( sources == null || sources.length === 0 ) {
-                //log.traceOut( "userAccess()", "no sources" );
-                return DatabaseAccess.allowNone();
-            }
-
-            //log.traceOut( "userAccess()", "defer to parent document" );
-            return this.parentDocument().databaseAccess();
-
-        } catch( error ) {
-
-            log.warn("path()", "Error getting user access on references ", error );
-
-            throw new Error( (error as any).message );
-        }  
-    }
-
     collectionName() : string | undefined {
 
         return this.primaryDatabase()?.collectionName();
@@ -517,7 +498,7 @@ export abstract class AbstractDocumentProperty<DerivedDocument extends DatabaseD
         if( sources != null ) {
             for( const source of sources ) {
 
-                if( source != null && source.databaseAccess().allowRead ) {
+                if( source != null && source.databaseManager.authorize( AuthorizationTypes.Read, source ) ) {
     
                     if( this._databases == null ) {
                         this._databases = [];

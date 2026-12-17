@@ -50,6 +50,10 @@ export class OwnerPropertyImpl<DerivedDocument extends DatabaseDocument>
         return this.referenceHandle();
     }
 
+    namespaceValue() : string | undefined {
+        return this.id();
+    }
+
 
     setValue( value : ReferenceHandle<DerivedDocument> | undefined ) : void {
 

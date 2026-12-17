@@ -1,5 +1,5 @@
 import { Service } from "@dao/common"
-import { AuthenticatedEntity } from "../types/authenticatedEntity";
+import { Authentication } from "../types/authentication";
 import { AuthenticationMethod } from "../defs/authenticationMethod";
 import { AuthenticationCredentials } from "../types/authenticationCredentials";
 import { AuthenticationSessionId } from "../types/entitySession";
@@ -19,11 +19,11 @@ export interface AuthenticationService extends Service {
 
     login( authenticationMethod : AuthenticationMethod,
         authenticationCredentials : AuthenticationCredentials,
-    onNotify : ( authenticatedEntity? : AuthenticatedEntity, sessionId? : AuthenticationSessionId ) => Promise<void>,
+    onNotify : ( authentication? : Authentication, sessionId? : AuthenticationSessionId ) => Promise<void>,
     clientSessionId: string
      ) : Promise<void>;
 
     logout() : Promise<void>;
 
-    authenticatedEntity() : AuthenticatedEntity | undefined;
+    authentication() : Authentication | undefined;
 }

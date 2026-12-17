@@ -1,3 +1,4 @@
+import { AuthorizationTypes } from "@dao/common";
 import { AggregationCursor, BSON, ChangeStream, ChangeStreamDocument, Db, MongoClient, ObjectId, WithId } from 'mongodb';
 
 
@@ -54,7 +55,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         } catch( error ) {
             log.warn( "constructor()", "Error initializing mongo database manager", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -75,7 +76,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         } catch( error ) {
             log.warn( "init()", "Error initializing mongo database manager", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -112,7 +113,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error generating document record ID", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
     
@@ -150,7 +151,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error creating database document record", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -192,7 +193,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "databaseRecord()", "Error retrieving raw document data", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -233,7 +234,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error creating database document record", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -301,7 +302,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error reading documentRecords", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -310,9 +311,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "("+database.collectionName()+")", "database()");
 
         try {
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let result = new Map<string,DatabaseDocument>();
 
@@ -349,7 +348,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error reading database", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -357,9 +356,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "("+database.collectionName()+")", database.databaseType, "monitorDatabase()");
 
         try {
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "No read access to collection " + database.collectionName() );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let databaseMonitors;
 
@@ -478,7 +475,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
         } catch( error ) {
             log.warn( "("+database.collectionName()+")", "monitorDatabase()", "Error monitoring collection", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -543,7 +540,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error starting document monitoring for", collectionDatabase.collectionName(), error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -561,9 +558,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
                 throw new Error( "No valid document ID from path: " + documentPath );
             }
 
-            if( !databaseDocument.databaseAccess().allowRead ) {
-                throw new Error( "No read access to document");
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, databaseDocument );
 
             const databaseObserver = this.observer( collectionDatabase );
 
@@ -698,7 +693,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
             log.warn( "Error stopping documents monitoring from firestore for", collectionDatabase.collectionName(), error );
             
             log.traceOut( "("+collectionDatabase.collectionName()+")", "monitorDocument()", undefined );
-            return undefined;
+            throw error;
         }
     }
     
@@ -793,7 +788,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error inserting document record markers", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -820,7 +815,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
             }
             else {
                 uri = this.databaseFactory().uriFromCollectionName(
-                    collectionName, String( bsonDocument._id ), this );
+                    collectionName, String( bsonDocument._id ) );
             }
 
             delete bsonDocument._id;
@@ -841,7 +836,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error stripping document uri fields", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -987,7 +982,7 @@ export class MongoDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "databaseRecordMatcher()", "Error building database query", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

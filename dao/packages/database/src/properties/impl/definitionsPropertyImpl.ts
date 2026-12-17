@@ -7,6 +7,7 @@ import { DatabaseObject } from "../../core/spec/databaseObject";
 import { DefinitionsProperty } from "../spec/definitionsProperty";
 import { PropertyType, PropertyTypes } from "../../core/defs/propertyType";
 import { OptionsReference } from "../../core/impl/optionsReference";
+import { ListSeparator } from "@dao/common";
 
 export class DefinitionsPropertyImpl<Definition extends string> 
     extends AbstractDatabaseProperty<Definition[]> implements DefinitionsProperty<Definition> {
@@ -39,6 +40,10 @@ export class DefinitionsPropertyImpl<Definition extends string>
     value( ignoreDefault? : boolean ) {
         return this.values( ignoreDefault );
     } 
+
+    namespaceValue() : string | undefined {
+        return this.value()?.join( ListSeparator );
+    }
 
     setValue( values : Definition[] | undefined ) : void {
         this.setValues( values );

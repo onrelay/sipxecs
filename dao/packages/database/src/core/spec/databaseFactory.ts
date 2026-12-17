@@ -75,7 +75,7 @@ export interface DatabaseFactory {
 
     uriFromDatabasePath( databasePath : string, databaseManager : DatabaseManager ) : string;
 
-    uriFromCollectionName( collectionName : string, documentId : string, databaseManager : DatabaseManager ) : string;
+    uriFromCollectionName( collectionName : string, documentId : string ) : string;
 
     collectionPathFromUri( url : string, collectionName? : string  ) : string | undefined; 
 

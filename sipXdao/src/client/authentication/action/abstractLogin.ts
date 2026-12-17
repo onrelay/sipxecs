@@ -1,5 +1,5 @@
 import { AbstractState, AbstractStateMachine, log, State } from "@dao/common";
-import { authenticationServiceFactory, AuthenticatedEntity, AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods } from "@dao/authentication";
+import { authenticationServiceFactory, Authentication, AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods } from "@dao/authentication";
 
 export abstract class AbstractLogin extends AbstractStateMachine {
 
@@ -57,7 +57,7 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     }
 
     private static AuthenticatingState = class extends AbstractLogin.GenericState {
-        onNotify = async ( entity?: AuthenticatedEntity ): Promise<State | null> => {
+        onNotify = async ( entity?: Authentication ): Promise<State | null> => {
             if( entity == null ) {
                 await this.login.fail( new Error( "Authentication failed" ) );
                 return null;
@@ -179,7 +179,7 @@ export abstract class AbstractLogin extends AbstractStateMachine {
         }
     }
 
-    onNotify = async ( entity?: AuthenticatedEntity ): Promise<void> => {
+    onNotify = async ( entity?: Authentication ): Promise<void> => {
         await this.signal( "onNotify", entity );
     }
 

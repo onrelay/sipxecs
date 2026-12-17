@@ -1,4 +1,4 @@
-import { Monitor, Observation, UniqueId } from "@dao/common";
+import { Monitor, NamespaceSeparator, Observation, UniqueId } from "@dao/common";
 import { AbstractDatabaseObject } from "../base/abstractDatabaseObject";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { DatabaseObject } from "../spec/databaseObject";
@@ -8,12 +8,10 @@ import { CollectionDatabase } from "../spec/collectionDatabase";
 import { CollectionGroupDatabase } from "../spec/collectionGroupDatabase";
 import { Database } from "../spec/database";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
-import { DatabaseAccess } from "./databaseAccess";
 import { log } from "./genericDatabaseService";
 import { GenericDatabaseDocument } from "./genericDatabaseDocument";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseFactory } from "../spec/databaseFactory";
-import { NamespaceSeparator } from "@dao/authorization";
 
 export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject implements DatabaseSubdocument {
 
@@ -472,9 +470,6 @@ export abstract class GenericDatabaseSubdocument extends AbstractDatabaseObject 
 
     protected async monitor( newMonitor : Monitor): Promise<void> {}
 
-    databaseAccess() : DatabaseAccess {
-        return this.parent!.databaseAccess();
-    }
 
     parentDocument() : DatabaseDocument {
 

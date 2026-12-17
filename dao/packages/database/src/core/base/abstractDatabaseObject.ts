@@ -8,7 +8,6 @@ import { Template } from "../../documents/spec/template";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { TemplatedProperties } from "../spec/templatedProperties";
 import { SubdocumentProperty } from "../../properties/spec/subdocumentProperty";
-import { DatabaseAccess } from "../impl/databaseAccess";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
 import { CollectionGroupDatabase } from "../spec/collectionGroupDatabase";
 import { CollectionDatabase } from "../spec/collectionDatabase";
@@ -1124,7 +1123,6 @@ export abstract class AbstractDatabaseObject extends AbstractObservable implemen
 
   abstract recordName(): string;   
 
-  abstract databaseAccess(): DatabaseAccess;
 
   readonly parent? : DatabaseObject;
 

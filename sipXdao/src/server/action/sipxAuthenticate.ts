@@ -1,28 +1,27 @@
 import {
-    AuthenticatedEntity,
-    AuthenticatedEntityTypes,
+    Authentication,
+    AuthorizedEntityTypes,
     AuthenticationCredentials,
     AuthenticationMethod,
     AuthenticationMethods,
     AuthenticationSessionId
 } from "@dao/authentication";
-import { AbstractAction, AbstractState, UniqueId } from "@dao/common";
-import { AuthorizationTypes } from "@dao/authorization";
-import { CollectionDatabase, DatabasePlatforms, databaseServiceFactory } from "@dao/database";
-import { SipxUser, SipxUserDocumentName } from "../../database/spec/sipxUser";
-import { isValidSipxUserId, SipxUserImpl } from "../../database/base/sipxUserImpl";
+import { AbstractAction, AbstractState, AllSessions, UniqueId } from "@dao/common";
+import { CollectionDatabase, Comparators, DatabasePlatforms, databaseServiceFactory } from "@dao/database";
+import { SessionManager } from "@dao/server";
+import { SipxUser } from "../../database/spec/sipxUser";
+import { SipxUserImpl } from "../../database/base/sipxUserImpl";
 import { sipxRestDatabaseName } from "../../database/backends/rest/sipxRestDatabaseManager";
-import { SipxSessionManager } from "../application/sipxSessionManager";
 
 export type SipxAuthenticateParameters = {
     clientSessionId: string;
     authenticationMethod: AuthenticationMethod;
     credentials: AuthenticationCredentials;
-    sessionManager: SipxSessionManager;
+    sessionManager: SessionManager;
 };
 
 export class SipxAuthenticate extends AbstractAction<{
-    authenticatedEntity?: AuthenticatedEntity;
+    authentication?: Authentication;
     sessionId?: AuthenticationSessionId;
 }> {
 
@@ -72,31 +71,40 @@ export class SipxAuthenticate extends AbstractAction<{
             if( this.authenticationMethod !== configuredMethod ||
                 this.authenticationMethod !== AuthenticationMethods.Basic ||
                 typeof this.credentials.username !== "string" ||
-                !isValidSipxUserId( this.credentials.username ) ||
+                !SipxUserImpl.isValidSipxUserId( this.credentials.username ) ||
                 typeof this.credentials.password !== "string" ||
                 this.credentials.password.length === 0 ) {
                 await this.sessionManager.removeSession( this.serverSessionId );
                 return;
             }
 
-            const databaseFactory = databaseService.databaseFactory( DatabasePlatforms.Rest, sipxRestDatabaseName );
-            if( databaseFactory == null ) {
+            const privilegedService = databaseServiceFactory.get( AllSessions );
+            const databaseFactory = privilegedService?.databaseFactory( DatabasePlatforms.Rest, sipxRestDatabaseName );
+            const sessionDatabaseFactory = databaseService.databaseFactory( DatabasePlatforms.Rest, sipxRestDatabaseName );
+            if( databaseFactory == null || sessionDatabaseFactory == null ) {
                 throw new Error( "sipX REST database is not configured for session" );
             }
 
+            const documentName: unknown = databaseService.context.configuration.config( "authenticationLookup", "documentName" );
+            const property: unknown = databaseService.context.configuration.config( "authenticationLookup", "property" );
+            if( typeof documentName !== "string" || documentName.length === 0 ||
+                typeof property !== "string" || property.length === 0 ) {
+                throw new Error( "sipX authentication lookup is not configured" );
+            }
             const users = databaseFactory.collectionDatabaseFromDocumentName(
-                SipxUserDocumentName
+                documentName
             ) as CollectionDatabase<SipxUser> | undefined;
             if( users == null ) {
                 throw new Error( "sipX user collection is not configured" );
             }
 
-            const userUri = databaseFactory.uriFromCollectionName(
-                users.collectionName(), this.credentials.username, databaseFactory.databaseManager
-            );
-            const record = await databaseFactory.databaseManager.readDocumentRecord( userUri );
-            const user = record == null ? undefined :
-                await databaseFactory.documentFromRecord( userUri, record );
+            const matchingUsers = await users.documents( [{
+                property, comparator: Comparators.Equal, value: this.credentials.username
+            }] );
+            if( matchingUsers.size > 1 ) {
+                throw new Error( "Multiple sipX users match authentication credentials" );
+            }
+            const user = matchingUsers.values().next().value;
             if( user != null && !(user instanceof SipxUserImpl) ) {
                 throw new Error( "Unexpected sipX user document type" );
             }
@@ -106,23 +114,22 @@ export class SipxAuthenticate extends AbstractAction<{
                 return;
             }
 
-            const authenticatedEntity: AuthenticatedEntity = {
-                authorizations: [ {
-                    namespace: user.namespace(),
-                    authorizationType: AuthorizationTypes.Read
-                } ],
+            const authentication: Authentication = {
                 claims: new Map(),
                 authenticationMethod: this.authenticationMethod,
-                authenticatedEntityType: AuthenticatedEntityTypes.User,
-                authenticatedEntityCollectionName: "users",
+                authorizedEntityType: AuthorizedEntityTypes.User,
+                authorizedEntityCollectionName: "users",
                 authId: user.id.value()!,
                 pinRequired: false,
                 magicLinkRequired: false
             };
 
-            await databaseService.setCurrentEntity( user );
-            await this.sessionManager.authenticate( this.serverSessionId, authenticatedEntity );
-            this.authenticatedEntityResult = authenticatedEntity;
+            const sessionUser = await sessionDatabaseFactory.documentFromRecord( user.path(), await user.toRecord() );
+            if( !(sessionUser instanceof SipxUserImpl) || sessionUser.id.value() !== user.id.value() ) {
+                throw new Error( "Unable to initialize session user" );
+            }
+            await this.sessionManager.authenticate( this.serverSessionId, authentication, sessionUser );
+            this.authenticationResult = authentication;
         } catch( error ) {
             await this.sessionManager.removeSession( this.serverSessionId );
             throw error;
@@ -132,21 +139,21 @@ export class SipxAuthenticate extends AbstractAction<{
     readonly clientSessionId: string;
     readonly authenticationMethod: AuthenticationMethod;
     readonly credentials: AuthenticationCredentials;
-    private readonly sessionManager: SipxSessionManager;
+    private readonly sessionManager: SessionManager;
 
     result(): {
-        authenticatedEntity?: AuthenticatedEntity;
+        authentication?: Authentication;
         sessionId?: AuthenticationSessionId;
     } {
         return {
-            authenticatedEntity: this.authenticatedEntityResult,
-            sessionId: this.authenticatedEntityResult == null
+            authentication: this.authenticationResult,
+            sessionId: this.authenticationResult == null
                 ? undefined
                 : this.serverSessionId
         };
     }
 
     readonly serverSessionId: AuthenticationSessionId;
-    private authenticatedEntityResult?: AuthenticatedEntity;
+    private authenticationResult?: Authentication;
     protected readonly startState: AbstractState;
 }

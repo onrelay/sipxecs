@@ -26,10 +26,10 @@ export class DocumentRecordsAction extends AbstractDocumentRecordAction<Map<stri
                     throw new Error( "Invalid database URI: " + action.uri );
                 }
 
-                action.documentRecords = await databaseManager.documentRecords(
-                    database,
-                    action.databaseFilters
-                );
+                const documents = await database.documents( action.databaseFilters );
+                for( const [uri, document] of documents ) {
+                    action.documentRecords.set( uri, await document.toRecord() );
+                }
                 await action.finish();
             } catch( error ) {
                 await action.finish( error as Error );

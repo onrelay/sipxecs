@@ -1,4 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
+import { AuthorizationTypes } from "@dao/common";
 import { DatabaseManager } from "../spec/databaseManager";
 import { CollectionGroupDatabase } from "../spec/collectionGroupDatabase";
 import { DatabaseDocument, DatabaseDocumentNameKey } from "../spec/databaseDocument";
@@ -140,7 +141,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
             databasePrefix + databasePath;
     }
 
-    uriFromCollectionName( collectionName : string, documentId : string, databaseManager : DatabaseManager ) : string {
+    uriFromCollectionName( collectionName : string, documentId : string ) : string {
 
         return this.databasePrefix() + "/" + collectionName + "/" + documentId;
     }
@@ -680,7 +681,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
         } catch( error ) {
             log.warn( "newDocumentFromUri()", "Error reading document from path", error );
 
-            return undefined;
+            throw error;
         }
     }    
 
@@ -707,7 +708,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
         } catch( error ) {
             log.warn( "documentFromUri()", "Error reading document from path", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -761,6 +762,10 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
                 //log.traceOut("documentFromRecord()", undefined);
                 return undefined;
+            }
+
+            if( record.path != null && record.path !== this.uriToPath( uri ) ) {
+                throw new Error( "Database record path does not match document URI" );
             }
 
             const pathElements = uri.split("/");
@@ -879,7 +884,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
                 for (const ownerCollection of ownerCollections) {
 
-                    if (ownerCollection.databaseAccess().allowRead) {
+                    if (ownerCollection.databaseManager.authorize( AuthorizationTypes.Read, ownerCollection )) {
                         databases = databases.concat(ownerCollection);
                     }
                 }
@@ -887,7 +892,7 @@ export class GenericDatabaseFactory implements DatabaseFactory {
 
             const rootCollection = this.collectionDatabaseFromCollectionName(database.collectionName())!;
 
-            if (rootCollection.allowRootCollection && rootCollection.databaseAccess().allowRead) {
+            if (rootCollection.allowRootCollection && rootCollection.databaseManager.authorize( AuthorizationTypes.Read, rootCollection )) {
                 databases = databases.concat(rootCollection);
             }
 

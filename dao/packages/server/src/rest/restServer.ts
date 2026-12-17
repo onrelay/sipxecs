@@ -1,6 +1,6 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import { createServer, Server } from "node:https";
-import { AuthenticatedEntity, AuthenticationSessionId } from "@dao/authentication";
+import { Authentication, AuthenticationSessionId } from "@dao/authentication";
 import { AbstractAction } from "@dao/common";
 import { ConfigurationManager } from "@dao/configuration";
 import { RestFilterAction } from "./restFilterAction";
@@ -9,7 +9,7 @@ export type RestRequestContext = {
     request: IncomingMessage;
     response: ServerResponse;
     sessionId?: AuthenticationSessionId;
-    authenticatedEntity?: AuthenticatedEntity;
+    authentication?: Authentication;
     databasePlatform?: string;
     databaseName?: string;
 };

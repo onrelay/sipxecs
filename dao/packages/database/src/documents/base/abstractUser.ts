@@ -6,7 +6,7 @@ import { log } from "../../core/impl/genericDatabaseService";
 import { CountryPropertyImpl } from "../../properties/impl/countryPropertyImpl";
 import { CountryProperty } from "../../properties/spec/countryProperty";
 import { Language, LanguageName, Languages } from "@dao/common";
-import { AbstractEntity } from "./abstractEntity";
+import { AbstractAuthorizedEntity } from "./abstractAuthorizedEntity";
 import { TextProperty } from "../../properties/spec/textProperty";
 import { PhoneNumberProperty } from "../../properties/spec/phoneNumberProperty";
 import { DateProperty } from "../../properties/spec/dateProperty";
@@ -15,7 +15,7 @@ import { TextType, TextTypes } from "../../core/defs/textType";
 import { PhoneNumberPropertyImpl } from "../../properties/impl/phoneNumberPropertyImpl";
 import { DatePropertyImpl } from "../../properties/impl/datePropertyImpl";
 
-export abstract class AbstractUser extends AbstractEntity implements User {  
+export abstract class AbstractUser extends AbstractAuthorizedEntity implements User {
 
     constructor( 
         userDocumentName : string,

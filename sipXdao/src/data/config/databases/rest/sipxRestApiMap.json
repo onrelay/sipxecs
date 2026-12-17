@@ -1,6 +1,12 @@
 {
     "collections": {
         "users": {
+            "queries": {
+                "id": {
+                    "url": "/api/users/{query}",
+                    "format": "json"
+                }
+            },
             "operations": {
                 "list": {
                     "method": "GET",

@@ -6,6 +6,8 @@ import { SecurityConfigurationName } from "@dao/security";
 import databasesConfiguration from "../data/config/databases/databases.json";
 import securityConfiguration from "../data/config/security.json";
 import restConfiguration from "../data/config/databases/rest/sipxRestApiMap.json";
+import authorizationsConfiguration from "../data/config/authorizations.json";
+import authenticationLookupConfiguration from "../data/config/authenticationLookup.json";
 
 export class SipxConfigurationManager extends AbstractConfigurationManager {
 
@@ -15,6 +17,8 @@ export class SipxConfigurationManager extends AbstractConfigurationManager {
 
         try {
             super.load( SecurityConfigurationName, securityConfiguration );
+            super.load( "authorizations", authorizationsConfiguration );
+            super.load( "authenticationLookup", authenticationLookupConfiguration );
 
             super.load( DatabasesConfigurationName, databasesConfiguration );
             const collections = Object.fromEntries(

@@ -1,4 +1,5 @@
-import { Monitor, Observable, Observation, Observations } from "@dao/common";
+import { AuthorizationTypes, Monitor, Observable, Observation, Observations } from "@dao/common";
+import { DatabaseFilter } from "../types/databaseFilter";
 import { CollectionGroupDatabase } from "../spec/collectionGroupDatabase";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { DatabaseManager } from "../spec/databaseManager";
@@ -85,14 +86,15 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
         return uri;
     }
 
-    async documents(): Promise<Map<string,DerivedDocument>> {
+    async documents( databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DerivedDocument>> {
         log.traceIn( "("+this.collectionName()+")", "documents()" );
 
         try {
             this.requireListAccess();
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Read, this );
             let documents : Map<string,DerivedDocument> = new Map<string,DerivedDocument>();
 
-            if( this.databaseManager.isMonitoringCollectionGroup( this ) ) {
+            if( !databaseFilters?.length && this.databaseManager.isMonitoringCollectionGroup( this ) ) {
 
                 const monitorCache = 
                     CollectionGroupDatabaseImpl._monitorCaches.get( this.uri() ) as Map<string, DerivedDocument>;               
@@ -101,7 +103,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
                 return this.listableDocuments( monitorCache ?? new Map<string,DerivedDocument>() );
             }
             else {
-                documents = await this.databaseManager.collectionGroup( this ) as Map<string,DerivedDocument>;
+                documents = await this.databaseManager.collectionGroup( this, databaseFilters ) as Map<string,DerivedDocument>;
 
                 log.traceOut( "("+this.collectionName()+")", "documents()", "from lookup" );
                 return this.listableDocuments( documents );
@@ -109,7 +111,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
         } catch( error ) {
             log.warn( "("+this.collectionName()+")", "documents()", "Error reading database objects", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -161,7 +163,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn( "("+this.collectionName()+")", "newDocument()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -184,7 +186,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn( "document()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -204,7 +206,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
                 if( monitorCache != null ) {
 
                     monitorCache!.forEach( ( databaseDocument ) => {
-                        if( databaseDocument.databaseAccess().allowList ) {
+                        if( this.databaseManager.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                             const referenceHandle = databaseDocument.referenceHandle() as ReferenceHandle<DerivedDocument>;
                             result.set( referenceHandle.uri, referenceHandle );
                         }
@@ -226,7 +228,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn( "("+this.collectionName()+")", "referenceHandles()", "Error reading database reference handles", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -277,7 +279,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn( "("+this.collectionName()+")", "readDocument()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -347,7 +349,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn( "onNotify()", "Error deleting database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -392,7 +394,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
         } catch (error) {
             log.warn("Error starting monitoring from firestore for", this.collectionName(), error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -427,7 +429,7 @@ export class CollectionGroupDatabaseImpl<DerivedDocument extends DatabaseDocumen
 
             log.warn("Error stopping monitoring collection group", this.collectionName(), error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

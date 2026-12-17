@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import { AuthenticatedEntity } from "@dao/authentication";
+import { Authentication } from "@dao/authentication";
 import { log, Observable, Observation, Observations, translate } from "@dao/common";
 import { SipxClientApplication } from "../../application/sipxClientApplication";
-import { LoadCurrentEntity, LoadCurrentEntityStates } from "../../application/action/loadCurrentEntity";
+import { LoadAuthorizedEntity, LoadAuthorizedEntityStates } from "../../application/action/loadAuthorizedEntity";
 import { SipxButton } from "../component/sipxButton";
 
-export type LoadCurrentEntityControllerProps = {
+export type LoadAuthorizedEntityControllerProps = {
     application: SipxClientApplication;
-    authenticatedEntity: AuthenticatedEntity;
+    authentication: Authentication;
 };
 
-export function LoadCurrentEntityController( props: LoadCurrentEntityControllerProps ) {
+export function LoadAuthorizedEntityController( props: LoadAuthorizedEntityControllerProps ) {
 
-    log.traceIn( "LoadCurrentEntityController()" );
+    log.traceIn( "LoadAuthorizedEntityController()" );
 
     const [stateName, setStateName] = useState<string>();
-    const action = useRef<LoadCurrentEntity>();
+    const action = useRef<LoadAuthorizedEntity>();
 
     useEffect( () => {
-        log.traceIn( "LoadCurrentEntityController.useEffect()" );
+        log.traceIn( "LoadAuthorizedEntityController.useEffect()" );
 
         let cancelled = false;
-        let loadAction: LoadCurrentEntity | undefined;
+        let loadAction: LoadAuthorizedEntity | undefined;
         const observer = {};
 
         const onNotify = async ( _observable: Observable, _observation: Observation, nextStateName?: string ): Promise<void> => {
-            log.traceIn( "LoadCurrentEntityController.onNotify()", nextStateName );
+            log.traceIn( "LoadAuthorizedEntityController.onNotify()", nextStateName );
             try {
                 if( !cancelled ) {
                     setStateName( nextStateName );
@@ -34,14 +34,14 @@ export function LoadCurrentEntityController( props: LoadCurrentEntityControllerP
                 log.warn( "Error handling entity load state", error );
                 throw error;
             } finally {
-                log.traceOut( "LoadCurrentEntityController.onNotify()" );
+                log.traceOut( "LoadAuthorizedEntityController.onNotify()" );
             }
         };
 
         const startLoad = async (): Promise<void> => {
-            log.traceIn( "LoadCurrentEntityController.startLoad()" );
+            log.traceIn( "LoadAuthorizedEntityController.startLoad()" );
             try {
-                loadAction = new LoadCurrentEntity( props.application, props.authenticatedEntity );
+                loadAction = new LoadAuthorizedEntity( props.application, props.authentication );
                 if( cancelled ) {
                     return;
                 }
@@ -63,10 +63,10 @@ export function LoadCurrentEntityController( props: LoadCurrentEntityControllerP
             } catch( error ) {
                 log.warn( "Error starting entity load", error );
                 if( !cancelled ) {
-                    setStateName( LoadCurrentEntityStates.Failed );
+                    setStateName( LoadAuthorizedEntityStates.Failed );
                 }
             } finally {
-                log.traceOut( "LoadCurrentEntityController.startLoad()" );
+                log.traceOut( "LoadAuthorizedEntityController.startLoad()" );
             }
         };
 
@@ -74,7 +74,7 @@ export function LoadCurrentEntityController( props: LoadCurrentEntityControllerP
         void startLoad();
 
         return () => {
-            log.traceIn( "LoadCurrentEntityController.cleanup()" );
+            log.traceIn( "LoadAuthorizedEntityController.cleanup()" );
             try {
                 cancelled = true;
                 if( action.current === loadAction ) {
@@ -89,25 +89,25 @@ export function LoadCurrentEntityController( props: LoadCurrentEntityControllerP
                 log.warn( "Error cleaning up entity load", error );
                 throw error;
             } finally {
-                log.traceOut( "LoadCurrentEntityController.cleanup()" );
-                log.traceOut( "LoadCurrentEntityController.useEffect()" );
+                log.traceOut( "LoadAuthorizedEntityController.cleanup()" );
+                log.traceOut( "LoadAuthorizedEntityController.useEffect()" );
             }
         };
-    }, [props.application, props.authenticatedEntity] );
+    }, [props.application, props.authentication] );
 
     const sendSignal = async ( name: string ): Promise<void> => {
-        log.traceIn( "LoadCurrentEntityController.sendSignal()", name );
+        log.traceIn( "LoadAuthorizedEntityController.sendSignal()", name );
         try {
             await action.current?.signal( name, undefined );
         } catch( error ) {
             log.warn( "Error sending entity load signal", error );
         } finally {
-            log.traceOut( "LoadCurrentEntityController.sendSignal()" );
+            log.traceOut( "LoadAuthorizedEntityController.sendSignal()" );
         }
     };
 
     try {
-        if( stateName === LoadCurrentEntityStates.Failed ) {
+        if( stateName === LoadAuthorizedEntityStates.Failed ) {
             return <div role="alert">
                 <p>{translate( "profile.loadFailed", "sipxapp" )}</p>
                 <SipxButton type="button" onClick={() => sendSignal( "retry" )}>{translate( "retry" )}</SipxButton>
@@ -119,6 +119,6 @@ export function LoadCurrentEntityController( props: LoadCurrentEntityControllerP
         log.warn( "Error rendering entity load controller", error );
         throw error;
     } finally {
-        log.traceOut( "LoadCurrentEntityController()" );
+        log.traceOut( "LoadAuthorizedEntityController()" );
     }
 }

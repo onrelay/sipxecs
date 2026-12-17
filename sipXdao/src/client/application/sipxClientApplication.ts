@@ -1,7 +1,6 @@
 import { AllSessions, ApplicationConfigurationName, Context, Environments, Language, log, Observations, Platforms, Target, UniqueId } from "@dao/common";
 import { AuthenticationService, authenticationServiceFactory, AuthenticationServiceFactory } from "@dao/authentication";
 import { ConfigurationManager, ConfigurationServiceImpl, configurationServiceFactory, ConfigurationServiceFactory } from "@dao/configuration";
-import { authorizationServiceFactory, AuthorizationServiceFactory, GenericAuthorizationService } from "@dao/authorization";
 import { DatabaseServiceFactory, databaseServiceFactory } from "@dao/database";
 import { securityServiceFactory } from "@dao/security";
 import { SipxApplicationName, AbstractSipxApplication } from "../../application/abstractSipxApplication";
@@ -63,7 +62,6 @@ export class SipxClientApplication extends AbstractSipxApplication {
         try {
             await super.start();
             await configurationServiceFactory.add( AllSessions, new ConfigurationServiceImpl( this.context ) );
-            await authorizationServiceFactory.add( AllSessions, new GenericAuthorizationService( this.context ) );
             const securityService = new SipxClientSecurityService( this.context );
             await securityServiceFactory.add( this.sessionId, securityService );
             await databaseServiceFactory.add( this.sessionId, new SipxClientDatabaseService(
@@ -77,11 +75,13 @@ export class SipxClientApplication extends AbstractSipxApplication {
                 observer: this.authenticationObserver,
                 observationFilter: [Observations.Update],
                 onNotify: async () => {
-                    this.setCurrentEntity( undefined );
+                    await databaseServiceFactory.get( this.sessionId )?.setAuthorizedEntity( undefined );
+                    this.setAuthorizedEntity( undefined );
                 }
             } );
             await authenticationServiceFactory.add( this.sessionId, authenticationService );
-            this.setCurrentEntity( undefined );
+            this.setAuthorizedEntity( undefined );
+            await databaseServiceFactory.get( this.sessionId )?.setAuthorizedEntity( undefined );
 
             log.traceInOut( "init()" );
 
@@ -102,35 +102,35 @@ export class SipxClientApplication extends AbstractSipxApplication {
 
     private startPromise?: Promise<void>;
 
-    authenticatedEntity() {
-        return authenticationServiceFactory.get( this.sessionId )!.authenticatedEntity();
+    authentication() {
+        return authenticationServiceFactory.get( this.sessionId )!.authentication();
     }
 
-    readonly currentEntity = (): SipxUser | undefined => this._currentEntity;
+    readonly authorizedEntity = (): SipxUser | undefined => this._authorizedEntity;
 
-    readonly subscribeToCurrentEntity = ( listener: () => void ): (() => void) => {
-        this._currentEntityListeners.add( listener );
-        return () => this._currentEntityListeners.delete( listener );
+    readonly subscribeToAuthorizedEntity = ( listener: () => void ): (() => void) => {
+        this._authorizedEntityListeners.add( listener );
+        return () => this._authorizedEntityListeners.delete( listener );
     };
 
-    setCurrentEntity( currentEntity?: SipxUser ): void {
-        log.traceIn( "setCurrentEntity()" );
+    setAuthorizedEntity( authorizedEntity?: SipxUser ): void {
+        log.traceIn( "setAuthorizedEntity()" );
         try {
-            this._currentEntity = currentEntity;
-            for( const listener of this._currentEntityListeners ) {
+            this._authorizedEntity = authorizedEntity;
+            for( const listener of this._authorizedEntityListeners ) {
                 listener();
             }
         } catch( error ) {
-            log.warn( "Error updating current entity", error );
+            log.warn( "Error updating authorized entity", error );
             throw error;
         } finally {
-            log.traceOut( "setCurrentEntity()" );
+            log.traceOut( "setAuthorizedEntity()" );
         }
     }
 
-    private _currentEntity?: SipxUser;
+    private _authorizedEntity?: SipxUser;
 
-    private readonly _currentEntityListeners = new Set<() => void>();
+    private readonly _authorizedEntityListeners = new Set<() => void>();
 
     private readonly authenticationObserver = {};
 }

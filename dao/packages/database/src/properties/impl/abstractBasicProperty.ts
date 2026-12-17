@@ -24,6 +24,11 @@ export abstract class AbstractBasicProperty<BasicType extends string | number | 
         return !!ignoreDefault ? undefined : this._defaultValue;
     }
 
+    namespaceValue() : string | undefined {
+        const value = this.value();
+        return value == null ? undefined : String( value );
+    }
+
     setValue( value : BasicType | undefined ): void { 
 
         this.decryptData();

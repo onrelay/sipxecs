@@ -3,9 +3,8 @@ import { AbstractDatabaseManager } from "../base/abstractDatabaseManager";
 import { log } from "./genericDatabaseService";
 import { CollectionDatabase } from "../spec/collectionDatabase";
 import { DatabaseDocument } from "../spec/databaseDocument";
-import { DatabaseAccess } from "./databaseAccess";
 import { databaseServiceFactory } from "./databaseServiceFactory";
-import { Observations } from "@dao/common";
+import { AuthorizationType, AuthorizationTypes, Observations } from "@dao/common";
 import { Database } from "../spec/database";
 import { CollectionGroupDatabaseImpl } from "./collectionGroupDatabaseImpl";
 import { CollectionDatabaseImpl } from "./collectionDatabaseImpl";
@@ -19,12 +18,10 @@ import { Comparators } from "../defs/comparator";
 import { DatabaseTypes } from "../defs/databaseType";
 import { DatabasePlatforms } from "../defs/databasePlatform";
 
-export const ConfigurationDatabaseAccess = DatabaseAccess.allowReadOnly();
-
 export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager implements ConfigurationDatabaseManager {
 
-    override databaseAccessForPath( _databasePath: string ): DatabaseAccess {
-        return ConfigurationDatabaseAccess;
+    override authorize( authorizationType: AuthorizationType ): boolean {
+        return authorizationType === AuthorizationTypes.List || authorizationType === AuthorizationTypes.Read;
     }
 
     constructor() {
@@ -48,7 +45,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
 
             log.warn( "Error creating configuration manager", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -70,7 +67,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
 
             log.warn( "Error initializing configuration manager", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -186,9 +183,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
 
         try {
 
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let databaseMap : Map<string,DatabaseDocument> | undefined;
 
@@ -316,7 +311,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
 
             log.warn( "Error reading collection", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -403,7 +398,7 @@ export class ConfigurationDatabaseManagerImpl extends AbstractDatabaseManager im
 
             log.warn( "Error loading document", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

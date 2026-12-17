@@ -1,5 +1,6 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { Monitor, Observable, Observation, Observations } from "@dao/common";
+import { DatabaseFilter } from "../types/databaseFilter";
+import { AuthorizationTypes, Monitor, Observable, Observation, Observations } from "@dao/common";
 import { CollectionDatabase } from "../spec/collectionDatabase";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { DatabaseManager } from "../spec/databaseManager";
@@ -97,14 +98,15 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         return uri;
     }
 
-    async documents(): Promise<Map<string,DerivedDocument>> {
+    async documents( databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DerivedDocument>> {
         log.traceIn( "("+this.collectionName()+")", "documents()");
 
         try {
             this.requireListAccess();
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Read, this );
             let documents : Map<string,DerivedDocument> = new Map<string,DerivedDocument>();
 
-         if( this.databaseManager.isMonitoringCollection( this ) ) {
+         if( !databaseFilters?.length && this.databaseManager.isMonitoringCollection( this ) ) {
 
                 const monitorCache = 
                     CollectionDatabaseImpl._monitorCaches.get( this.uri() ) as Map<string,DerivedDocument>;
@@ -113,7 +115,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                 return this.listableDocuments( monitorCache != null ? monitorCache : documents );
             }
             else {
-                documents = await this.databaseManager.collection( this ) as Map<string,DerivedDocument>;
+                documents = await this.databaseManager.collection( this, databaseFilters ) as Map<string,DerivedDocument>;
 
                 log.traceOut( "("+this.collectionName()+")", "documents()", "from lookup" );
                 return this.listableDocuments( documents );
@@ -121,7 +123,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         } catch( error ) {
             log.warn( "("+this.collectionName()+")", "documents()", "Error reading database objects", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -149,7 +151,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "document()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -168,7 +170,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                 if( monitorCache != null ) {
 
                     monitorCache!.forEach( ( databaseDocument ) => {
-                        if( databaseDocument.databaseAccess().allowList ) {
+                        if( this.databaseManager.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                             const referenceHandle = databaseDocument.referenceHandle() as ReferenceHandle<DerivedDocument>;
                             result.set( referenceHandle.uri, referenceHandle );
                         }
@@ -190,7 +192,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "referenceHandles()", "Error reading database reference handles", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -200,6 +202,8 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         log.traceIn( "("+this.collectionName()+")", "createDocument()", databaseDocument.uri() );
 
         try {
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Create, this );
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Create, databaseDocument );
             await databaseDocument.onCreate();
 
             await this.databaseManager.createDocument( this, databaseDocument! );
@@ -214,7 +218,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "createDocument()", "Error creating database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -222,6 +226,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         //log.traceIn( "readDocument()", databaseDocument.databasePath() );
 
         try {
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Read, databaseDocument );
             let exists = false;
 
             const uri = databaseDocument.uri()!;
@@ -255,7 +260,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "readDocument()", "Error reading database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -263,10 +268,6 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         log.traceIn( "("+this.collectionName()+")", "updateDocument()", databaseDocument.uri(), {force} );
 
         try {
-            if( !force && !databaseDocument.isChanged() ) {
-                log.traceOut( "("+this.collectionName()+")", "updateDocument()", "no changes", databaseDocument.uri());
-                return;
-            } 
             await databaseDocument.onUpdate();
 
             await this.databaseManager.updateDocument( this, databaseDocument, force );
@@ -281,33 +282,32 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "updateDocument()", "Error updating database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
-    async deleteDocument( databaseDocument: DerivedDocument ): Promise<void> {
+    async deleteDocument( databaseDocument: DerivedDocument ): Promise<boolean> {
 
         try {
             log.traceIn( "("+this.collectionName()+")", "deleteDocument()", databaseDocument.uri() );
 
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Delete, this );
+            this.databaseManager.requireAuthorization( AuthorizationTypes.Delete, databaseDocument );
             await databaseDocument.onDelete();
 
-            if( this.databaseManager.useArchive  ) {
-                await this.databaseManager.archiveDocument( this, databaseDocument );
-
-            }
-            else {
-                await this.databaseManager.deleteDocument( this, databaseDocument );
-            }
+            const deleted = this.databaseManager.useArchive
+                ? await this.databaseManager.archiveDocument( this, databaseDocument )
+                : await this.databaseManager.deleteDocument( this, databaseDocument );
             await databaseDocument.onDeleted();
     
             log.traceOut( "("+this.collectionName()+")", "deleteDocument()" );
+            return deleted;
 
         } catch( error ) {
 
             log.warn( "("+this.collectionName()+")", "deleteDocument()", "Error deleting database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -316,9 +316,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         log.traceIn( "moveDocument()", databaseDocument.path() );
     
         try {
-            if( !nextCollectionDatabase.databaseAccess().allowCreate ) {
-                throw new Error( "permissionDenied");
-            }
+            nextCollectionDatabase.databaseManager.requireAuthorization( AuthorizationTypes.Create, nextCollectionDatabase );
 
             const previousCollectionPath = this.path();
 
@@ -397,7 +395,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
                 } 
             }
 
-            if( this.databaseAccess().allowDelete ) { 
+            if( this.databaseManager.authorize( AuthorizationTypes.Delete, this ) ) {
                 await this.databaseManager.deleteDocument( this, databaseDocument );
             }
             
@@ -408,7 +406,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
             
             log.warn( "moveDocument()", "Error moving database document", error );
     
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -425,7 +423,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "addProperty()", "Error adding database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -441,7 +439,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "readProperty()", "Error reading database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -457,7 +455,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "updateProperty()", "Error updating database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -473,7 +471,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "removeProperty()", "Error removing database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }  
     }
 
@@ -543,7 +541,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "onNotify()", "Error notifying database object", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -616,7 +614,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
         } catch (error) {
             log.warn("Error starting monitoring from firestore for", this.collectionName(), error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -679,7 +677,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn("Error stopping monitoring from firestore for", this.collectionName(), error);
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -721,7 +719,7 @@ export class CollectionDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
             log.warn( "("+this.collectionName()+")", "fromRecord()", "Error reading database document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

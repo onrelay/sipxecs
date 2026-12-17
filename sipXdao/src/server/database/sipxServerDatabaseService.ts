@@ -1,8 +1,9 @@
-import { Context } from "@dao/common";
+import { AuthorizationTypes, Context } from "@dao/common";
 import { ConfigurationManager } from "@dao/configuration";
-import { DatabasePlatforms, GenericDatabaseFactory, GenericDatabaseService } from "@dao/database";
+import { CollectionDatabase, DatabasePlatforms, GenericDatabaseFactory, GenericDatabaseService } from "@dao/database";
 import { SecurityService } from "@dao/security";
 import { SipxRestDatabaseManager, sipxRestDatabaseName } from "../../database/backends/rest/sipxRestDatabaseManager";
+import { SipxUser, SipxUserDocumentName } from "../../database/spec/sipxUser";
 
 export class SipxServerDatabaseService extends GenericDatabaseService {
 
@@ -10,6 +11,7 @@ export class SipxServerDatabaseService extends GenericDatabaseService {
         securityService: SecurityService;
         configurationManager: ConfigurationManager;
         credentials?: { username: string; password: string };
+        privileged?: boolean;
     } ) {
 
         super( context, undefined, params.securityService );
@@ -25,16 +27,24 @@ export class SipxServerDatabaseService extends GenericDatabaseService {
             credentials: this.params.credentials
         } );
 
-        await this.addDatabaseFactory(
-            new GenericDatabaseFactory(
-                DatabasePlatforms.Rest,
-                sipxRestDatabaseName,
-                databaseManager,
-                this
-            )
+        const databaseFactory = new GenericDatabaseFactory(
+            DatabasePlatforms.Rest,
+            sipxRestDatabaseName,
+            databaseManager,
+            this
         );
+        await this.addDatabaseFactory( databaseFactory );
 
+        if( this.params.privileged ) {
+            const users = databaseFactory.collectionDatabaseFromDocumentName(
+                SipxUserDocumentName
+            ) as CollectionDatabase<SipxUser> | undefined;
+            if( users == null ) {
+                throw new Error( "sipX user collection is not configured" );
+            }
+            const systemUser = users.newDocument( users.path() + "/system" );
+            systemUser.authorizations.unshift( { namespace: "**", authorizationTypes: [AuthorizationTypes.All] } );
+            await this.setAuthorizedEntity( systemUser );
+        }
     }
-
-    protected async onStop(): Promise<void> {}
 }

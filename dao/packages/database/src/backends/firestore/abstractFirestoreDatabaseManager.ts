@@ -1,3 +1,4 @@
+import { AuthorizationTypes } from "@dao/common";
 import { DatabaseRecord } from "../../core/types/databaseRecord";
 import { AbstractDatabaseManager } from "../../core/base/abstractDatabaseManager";
 import { DatabasePlatforms } from "../../core/defs/databasePlatform";
@@ -45,7 +46,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
         } catch( error ) {
             log.warn( "constructor()", "Error initializing database manager", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -55,9 +56,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
         try {
 
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let result = new Map<string,DatabaseDocument>();
 
@@ -100,7 +99,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error reading database", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -112,9 +111,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
         try {
 
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let result = new Map<string,DatabaseRecord>;
 
@@ -153,7 +150,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error reading collection", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -172,16 +169,14 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "databaseRecord()", "Error retrieving raw document data", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
     async newDocumentRecordId( collectionDatabase : CollectionDatabase<DatabaseDocument> ): Promise<string> {
        
         try {
-            if( !collectionDatabase.databaseAccess().allowCreate) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Create, collectionDatabase );
 
             const documentId = await this.collectionReference( collectionDatabase ).doc().id;
 
@@ -196,7 +191,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error generating database document record ID", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
     
@@ -239,7 +234,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error creating database document record", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -262,7 +257,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error reading document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -279,7 +274,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error creating database document record", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -297,7 +292,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "Error creating database document record", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -493,7 +488,7 @@ export abstract class AbstractFirestoreDatabaseManager extends AbstractDatabaseM
 
             log.warn( "databaseQuery()", "Error building database query", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 

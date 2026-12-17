@@ -3,11 +3,11 @@ import { Language, Observable } from "@dao/common";
 import { PropertyType } from "../defs/propertyType";
 import { DatabaseDocument } from "./databaseDocument";
 import { DatabaseObject } from "./databaseObject";
-import { DatabaseAccess } from "../impl/databaseAccess";
 import { DatabaseManager } from "./databaseManager";
 import { DatabaseFactory } from "./databaseFactory";
+import { DatabaseEntity } from "./databaseEntity";
 
-export interface DatabaseProperty<Value> extends Observable {
+export interface DatabaseProperty<Value> extends Observable, DatabaseEntity {
 
     readonly type : PropertyType,
 
@@ -33,10 +33,10 @@ export interface DatabaseProperty<Value> extends Observable {
 
     key() : string,
 
-    /** Parent object namespace followed by this property's key. */
-    namespace() : string,
-
     value( ignoreDefault? : boolean ) : Value | undefined,
+
+    /** A value or comma-separated alternatives for one namespace segment. */
+    namespaceValue() : string | undefined,
 
     setValue( value : Value | undefined ) : void,
 
@@ -55,8 +55,6 @@ export interface DatabaseProperty<Value> extends Observable {
     undoLastChange() : void,
 
     clearChanges() : void,
-
-    databaseAccess() : DatabaseAccess,
 
     copyValueFrom( other : DatabaseProperty<Value> ) : boolean; 
 

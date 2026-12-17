@@ -1,7 +1,6 @@
 import { AbstractService, Context, Environments, Logger, LoggerFactory, Monitor, Observation, Observations } from "@dao/common";
-import { AuthorizationManager, authorizationServiceFactory, GenericAuthorizationManager } from "@dao/authorization";
 import { AuthenticationService, AuthenticationServiceName } from "../spec/authenticationService";
-import { AuthenticatedEntity } from "../types/authenticatedEntity";
+import { Authentication } from "../types/authentication";
 import { AuthenticationCredentials } from "../types/authenticationCredentials";
 import { AuthenticationMethod, AuthenticationMethods } from "../defs/authenticationMethod";
 import { AuthenticationSessionId } from "../types/entitySession";
@@ -32,7 +31,7 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
     }
 
     protected async onStop() : Promise<void> {
-        await this.setAuthenticatedEntity( undefined );
+        await this.setAuthentication( undefined );
     }
 
     async authenticationMethod() : Promise<AuthenticationMethod> {
@@ -69,46 +68,28 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
         }
     }
 
-    authenticatedEntity() : AuthenticatedEntity | undefined {
-        return this._authenticatedEntity;
+    authentication() : Authentication | undefined {
+        return this._authentication;
     }
 
-    protected async setAuthenticatedEntity( authenticatedEntity?: AuthenticatedEntity ) : Promise<void> {
-        log.traceIn( "setAuthenticatedEntity()" );
+    protected async setAuthentication( authentication?: Authentication ) : Promise<void> {
+        log.traceIn( "setAuthentication()" );
         try {
-            this._authenticatedEntity = authenticatedEntity;
-            this.updateAuthorizations();
-            await this.notify( Observations.Update, undefined, authenticatedEntity );
+            this._authentication = authentication;
+            await this.notify( Observations.Update, undefined, authentication );
         } catch( error ) {
-            log.warn( "Error updating authenticated entity", error );
+            log.warn( "Error updating authentication", error );
             throw error;
         } finally {
-            log.traceOut( "setAuthenticatedEntity()" );
+            log.traceOut( "setAuthentication()" );
         }
     }
 
-
-    // The authorization service holds the authorizations of the currently authenticated entity.
-    protected updateAuthorizations() : void {
-
-        const authorizationManagers = [] as AuthorizationManager[];
-
-        if( this._authenticatedEntity?.authorizations != null ) {
-
-            for( const authorization of this._authenticatedEntity.authorizations ) {
-
-                authorizationManagers.push( new GenericAuthorizationManager( authorization ));
-            }
-        }
-
-        authorizationServiceFactory.get()?.updateAuthorizationManagers(
-            authorizationManagers );
-    }
 
     abstract login(
         _authenticationMethod : AuthenticationMethod,
         _authenticationCredentials : AuthenticationCredentials,
-        _onNotify : ( authenticatedEntity? : AuthenticatedEntity, sessionId? : AuthenticationSessionId ) => Promise<void>,
+        _onNotify : ( authentication? : Authentication, sessionId? : AuthenticationSessionId ) => Promise<void>,
         _clientSessionId: string
     ) : Promise<void>;
 
@@ -118,6 +99,6 @@ export abstract class AbstractAuthenticationService extends AbstractService impl
 
     readonly name = AuthenticationServiceName;
 
-    private _authenticatedEntity? : AuthenticatedEntity;
+    private _authentication? : Authentication;
 
 }

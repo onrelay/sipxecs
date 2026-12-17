@@ -1,4 +1,4 @@
-import { Observation, Observations } from "@dao/common";
+import { AuthorizationTypes, Observation, Observations } from "@dao/common";
 import { AbstractFirestoreDatabaseManager, CollectionDatabase, CollectionGroupDatabase, Database, DatabaseDocument, databaseServiceFactory, DatabaseTypes, log } from "@dao/database";
 
 
@@ -8,9 +8,7 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
         log.traceIn( "("+database.collectionName()+")", database.databaseType, "monitorDatabase()");
 
         try {
-            if( !database.databaseAccess().allowRead ) {
-                throw new Error( "No read access to collection " + database.collectionName() );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, database );
 
             let databaseMonitors;
 
@@ -134,7 +132,7 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
         } catch( error ) {
             log.warn( "("+database.collectionName()+")", "monitorDatabase()", "Error monitoring collection", error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -201,7 +199,7 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
 
             log.warn( "Error starting document monitoring for", collectionDatabase.collectionName(), error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -218,9 +216,7 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
                 throw new Error( "No valid document ID from path: " + documentPath );
             }
 
-            if( !databaseDocument.databaseAccess().allowRead ) {
-                throw new Error( "No read access to document");
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, databaseDocument );
 
             let collectionDocumentMonitors = this._documentMonitors.get( collectionDatabase.uri() );
 
@@ -302,7 +298,7 @@ export class ClientFirestoreDatabaseManager extends AbstractFirestoreDatabaseMan
             log.warn( "Error stopping documents monitoring from firestore for", collectionDatabase.collectionName(), error );
             
             log.traceOut( "("+collectionDatabase.collectionName()+")", "monitorDocument()", undefined );
-            return undefined;
+            throw error;
         }
     }
     

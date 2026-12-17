@@ -25,7 +25,7 @@ export interface DatabaseDocument extends DatabaseObject {
 
     update( force? : boolean ) : Promise<void>,
 
-    delete() : Promise<void>,
+    delete() : Promise<boolean>,
 
     move( nextCollectionDatabase : CollectionDatabase<DatabaseDocument> ) : Promise<DatabaseDocument>; 
 
@@ -68,7 +68,6 @@ export interface DatabaseDocument extends DatabaseObject {
 
     readonly archivedAt : DateProperty
 }
-
 
 
 

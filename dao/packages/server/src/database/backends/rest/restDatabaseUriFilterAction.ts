@@ -20,6 +20,11 @@ export class RestDatabaseUriFilterAction extends AbstractRestDatabaseFilterActio
             return false;
         }
 
+        const path = databaseFactory.uriToPath( this.context.request.url );
+        if( path == null || !path.startsWith( "/" ) || /[%\\:#]/.test( path ) ||
+            !path.split( "/" ).slice( 1 ).every( element => element.length > 0 && element !== "." && element !== ".." ) ) {
+            return false;
+        }
         return databaseFactory.databaseFromUri( this.context.request.url ) != null;
     }
 }

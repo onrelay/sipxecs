@@ -20,7 +20,8 @@ export abstract class AbstractWriteDocumentRecordAction extends AbstractDocument
             try {
                 await action.initializeDatabaseServices();
                 const path = action.databaseManager.databaseFactory().uriToPath( action.uri );
-                if( path == null || action.documentRecord.path !== path ) {
+                if( path == null || action.databaseManager.databaseFactory().documentId( action.uri ) === "new" ||
+                    action.documentRecord.path !== path ) {
                     throw new Error( "Database record path does not match request URI" );
                 }
                 await action.writeDocumentRecord();

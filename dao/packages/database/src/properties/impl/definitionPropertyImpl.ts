@@ -48,6 +48,10 @@ export class DefinitionPropertyImpl<Definition extends string>
         return !!ignoreDefault ? undefined : this._defaultValue;
     }
 
+    namespaceValue() : string | undefined {
+        return this.value();
+    }
+
     setValue( value : Definition | undefined ): void {
 
         //log.traceIn( "setValue()", value );

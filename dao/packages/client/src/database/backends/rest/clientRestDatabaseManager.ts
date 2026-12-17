@@ -1,3 +1,4 @@
+import { AuthorizationTypes } from "@dao/common";
 import {
     AbstractDatabaseManager,
     CollectionDatabase,
@@ -52,7 +53,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
         } catch( error ) {
             log.warn( "init()", "Error initializing mongo database manager", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -93,9 +94,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
         log.traceIn( "newDocumentRecordId()", collectionDatabase.uri() );
 
         try {
-            if( !collectionDatabase.databaseAccess().allowCreate) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Create, collectionDatabase );
 
             const newDatabaseDocument = collectionDatabase.newDocument();
 
@@ -119,7 +118,7 @@ export class ClientRestDatabaseManager extends AbstractDatabaseManager {
 
             log.warn( "Error generating document record ID", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };    
     }
 

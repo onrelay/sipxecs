@@ -22,7 +22,6 @@
     "react-dom": "^18.3.1",
     "@dao/application": "link:../dao/packages/application",
     "@dao/authentication": "link:../dao/packages/authentication",
-    "@dao/authorization": "link:../dao/packages/authorization",
     "@dao/client": "link:../dao/packages/client",
     "@dao/common": "link:../dao/packages/common",
     "@dao/configuration": "link:../dao/packages/configuration",

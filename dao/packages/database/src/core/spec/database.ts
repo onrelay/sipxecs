@@ -2,28 +2,25 @@ import { AbstractObservable, Observable, Observation } from "@dao/common";
 
 import { DatabaseDocument } from "./databaseDocument";
 import { ReferenceHandle } from "../impl/referenceHandle";
-import { DatabaseAccess } from "../impl/databaseAccess";
 import { DatabaseType } from "../defs/databaseType";
 import { DatabaseManager } from "./databaseManager";
+import { DatabaseEntity } from "./databaseEntity";
+import { DatabaseFilter } from "../types/databaseFilter";
 
-export interface Database<DerivedDocument extends DatabaseDocument>  extends AbstractObservable {
+export interface Database<DerivedDocument extends DatabaseDocument>
+    extends AbstractObservable, DatabaseEntity {
 
     path() : string;
-
-    /** Colon-separated path identifying this collection or collection group. */
-    namespace() : string;
 
     uri() : string;
 
     newDocument( documentPath?: string ): DerivedDocument,
 
-    documents(): Promise<Map<string,DerivedDocument>>,
+    documents( databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DerivedDocument>>,
 
     referenceHandles(): Promise<Map<string,ReferenceHandle<DerivedDocument>>>,
 
     document( documentPath: string ): Promise<DerivedDocument | undefined>, 
-
-    databaseAccess() : DatabaseAccess;
 
     requireListAccess() : void;
 

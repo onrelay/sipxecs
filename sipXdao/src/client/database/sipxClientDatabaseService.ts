@@ -33,6 +33,4 @@ export class SipxClientDatabaseService extends GenericDatabaseService {
             )
         );
     }
-
-    protected async onStop(): Promise<void> {}
 }

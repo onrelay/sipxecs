@@ -8,13 +8,12 @@ import { DatabaseDocument } from "./databaseDocument";
 import { DatabaseProperty } from "./databaseProperty";
 import { PropertiesSelector } from "../types/propertiesSelector";
 import { ReferenceHandle } from "../impl/referenceHandle";
-import { DatabaseAccess } from "../impl/databaseAccess";
 import { DatabaseManager } from "./databaseManager";
 import { DatabaseFactory } from "./databaseFactory";
 import { RecordObject } from "./recordObject";
+import { DatabaseEntity } from "./databaseEntity";
 
-
-export interface DatabaseObject extends Observable, RecordObject {
+export interface DatabaseObject extends Observable, RecordObject, DatabaseEntity {
     
     property( key : string ) : DatabaseProperty<any> | undefined;
 
@@ -37,9 +36,6 @@ export interface DatabaseObject extends Observable, RecordObject {
     isLoaded() : boolean, 
 
     path() : string | undefined,
-
-    /** Colon-separated document path or parent namespace and subdocument key. */
-    namespace() : string,
 
     uri() : string | undefined,
   
@@ -99,8 +95,6 @@ export interface DatabaseObject extends Observable, RecordObject {
     compareTo( other? : DatabaseObject ) : number, 
 
     recordName() : string, 
-
-    databaseAccess() : DatabaseAccess,
 
     onCreate(): Promise<void>;
 

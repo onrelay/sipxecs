@@ -1,28 +1,25 @@
-import { AbstractObservable, AllSessions, Monitor, Observable, Observation } from "@dao/common";
+import { AbstractObservable, AllSessions, AuthorizationTypes, Monitor, NamespaceSeparator, Observable, Observation } from "@dao/common";
 import { DatabaseDocument } from "../spec/databaseDocument";
 import { Database } from "../spec/database";
 import { Template } from "../../documents/spec/template";
-import { DatabaseAccess, DatabasePermissionDeniedError } from "../impl/databaseAccess";
 import { ReferenceHandle } from "../impl/referenceHandle";
 import { TemplatedDocument } from "../spec/templatedDocument";
 import { databaseServiceFactory } from "../impl/databaseServiceFactory";
 import { log } from "../impl/genericDatabaseService";
 import { DatabaseType } from "../defs/databaseType";
-import { authorizationServiceFactory, AuthorizationTypes, NamespaceSeparator } from "@dao/authorization";
 import { DatabaseManager } from "../spec/databaseManager";
+import { DatabaseFilter } from "../types/databaseFilter";
 
 
 export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument> 
     extends AbstractObservable implements Database<DerivedDocument> {
 
     requireListAccess(): void {
-        if( !this.databaseAccess().allowList ) {
-            throw new Error( DatabasePermissionDeniedError );
-        }
+        this.databaseManager.requireAuthorization( AuthorizationTypes.List, this );
     }
 
     listableDocuments( documents: Map<string, DerivedDocument> ): Map<string, DerivedDocument> {
-        return new Map( Array.from( documents.entries() ).filter( ([, document]) => document.databaseAccess().allowList ) );
+        return new Map( Array.from( documents.entries() ).filter( ([, document]) => this.databaseManager.authorize( AuthorizationTypes.List, document ) ) );
     }
 
     constructor(
@@ -152,35 +149,13 @@ export abstract class AbstractDatabase<DerivedDocument extends DatabaseDocument>
         return this.path().replaceAll( "/", NamespaceSeparator );
     }
 
-    databaseAccess() : DatabaseAccess {
-        const path = this.path()!;
-        const accessOverride = this.databaseManager.databaseAccessForPath( path );
-        if( accessOverride != null ) {
-            return accessOverride;
-        }
-
-        const namespace = path.replaceAll( "/", NamespaceSeparator );
-        const authorizationService = authorizationServiceFactory.get()!;
-        
-        const databaseAccess = new DatabaseAccess(
-            authorizationService.isAuthorized( AuthorizationTypes.List, namespace ),
-            authorizationService.isAuthorized( AuthorizationTypes.Create, namespace ),
-            authorizationService.isAuthorized( AuthorizationTypes.Read, namespace ),
-            authorizationService.isAuthorized( AuthorizationTypes.Update, namespace ),
-            authorizationService.isAuthorized( AuthorizationTypes.Delete, namespace )
-            );
-            
-        //log.traceInOut( "databaseAccess()", {databaseAccess} )
-        return databaseAccess;
-    }
-
     abstract newDocument( documentPath?: string ): DerivedDocument;
 
     abstract path() : string;
 
     abstract uri() : string;
 
-    abstract documents(): Promise<Map<string,DerivedDocument>>;
+    abstract documents( databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DerivedDocument>>;
 
     abstract referenceHandles(): Promise<Map<string,ReferenceHandle<DerivedDocument>>>;
 

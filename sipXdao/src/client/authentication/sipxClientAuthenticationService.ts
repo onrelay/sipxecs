@@ -1,5 +1,5 @@
 import { Context, log } from "@dao/common";
-import { AuthenticatedEntity, AuthenticationClaim, AuthenticationCredentials, AuthenticationMethod } from "@dao/authentication";
+import { Authentication, AuthenticationClaim, AuthenticationCredentials, AuthenticationMethod } from "@dao/authentication";
 import { ClientRestAuthenticationAdapter } from "@dao/client";
 import { AbstractSipxAuthenticationService } from "../../authentication/abstractSipxAuthenticationService";
 
@@ -24,11 +24,11 @@ export class SipxClientAuthenticationService extends AbstractSipxAuthenticationS
 				throw new Error( "Session request failed: " + response.status );
 			}
 
-			await this.setAuthenticatedEntity( await this.authenticatedEntityFromResponse( response ) );
+			await this.setAuthentication( await this.authenticationFromResponse( response ) );
 		} catch( error ) {
 			log.warn( "Unable to restore authentication session", error );
 			try {
-				await this.setAuthenticatedEntity( undefined );
+				await this.setAuthentication( undefined );
 			} catch( clearError ) {
 				log.warn( "Error clearing restored authentication session", clearError );
 			}
@@ -39,33 +39,33 @@ export class SipxClientAuthenticationService extends AbstractSipxAuthenticationS
 	async login(
 		authenticationMethod: AuthenticationMethod,
 		authenticationCredentials: AuthenticationCredentials,
-		onNotify: ( authenticatedEntity?: AuthenticatedEntity ) => Promise<void>,
+		onNotify: ( authentication?: Authentication ) => Promise<void>,
 		clientSessionId: string
 	): Promise<void> {
-		let authenticatedEntity: AuthenticatedEntity | undefined;
+		let authentication: Authentication | undefined;
 		try {
 			const response = await this.adapter.login( authenticationMethod, authenticationCredentials, clientSessionId );
 
 			if( response.status === 401 ) {
-				await this.setAuthenticatedEntity( undefined );
+				await this.setAuthentication( undefined );
 			}
 			else if( !response.ok ) {
 				throw new Error( "Authentication request failed: " + response.status );
 			}
 			else {
-				authenticatedEntity = await this.authenticatedEntityFromResponse( response );
-				if( authenticatedEntity.pinRequired || authenticatedEntity.magicLinkRequired ) {
-					await this.setAuthenticatedEntity( undefined );
+				authentication = await this.authenticationFromResponse( response );
+				if( authentication.pinRequired || authentication.magicLinkRequired ) {
+					await this.setAuthentication( undefined );
 				}
 				else {
-					await this.setAuthenticatedEntity( authenticatedEntity );
+					await this.setAuthentication( authentication );
 				}
 			}
 		} catch( error ) {
 			log.warn( "Error logging in client session", clientSessionId, error );
 			const errors: unknown[] = [error];
 			try {
-				await this.setAuthenticatedEntity( undefined );
+				await this.setAuthentication( undefined );
 			} catch( clearError ) {
 				log.warn( "Error clearing failed client login", clientSessionId, clearError );
 				errors.push( clearError );
@@ -81,7 +81,7 @@ export class SipxClientAuthenticationService extends AbstractSipxAuthenticationS
 			}
 			throw error;
 		}
-		await onNotify( authenticatedEntity );
+		await onNotify( authentication );
 	}
 
 	async logout(): Promise<void> {
@@ -92,15 +92,15 @@ export class SipxClientAuthenticationService extends AbstractSipxAuthenticationS
 				throw new Error( "Logout request failed: " + response.status );
 			}
 
-			await this.setAuthenticatedEntity( undefined );
+			await this.setAuthentication( undefined );
 		} catch( error ) {
 			log.warn( "Error logging out client session", error );
 			throw error;
 		}
 	}
 
-	private async authenticatedEntityFromResponse( response: Response ): Promise<AuthenticatedEntity> {
-		const payload = await response.json() as Omit<AuthenticatedEntity, "claims"> & {
+	private async authenticationFromResponse( response: Response ): Promise<Authentication> {
+		const payload = await response.json() as Omit<Authentication, "claims"> & {
 			claims: Record<string, AuthenticationClaim> | Array<[string, AuthenticationClaim]>;
 		};
 		const claims = Array.isArray( payload.claims )

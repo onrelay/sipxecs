@@ -1,19 +1,16 @@
-import { Authorization } from "@dao/authorization";
-import { AuthenticatedEntityType } from "../defs/authenticatedEntityType";
+import { AuthorizedEntityType } from "../defs/authorizedEntityType";
 import { AuthenticationMethod } from "../defs/authenticationMethod";
 import { AuthenticationClaim } from "./authenticationClaim";
 
-export type AuthenticatedEntity = { 
-
-    authorizations: Authorization[];  
+export type Authentication = {
 
     claims: Map<string,AuthenticationClaim>; 
 
     authenticationMethod: AuthenticationMethod;
 
-    authenticatedEntityType : AuthenticatedEntityType;
+    authorizedEntityType : AuthorizedEntityType;
 
-    authenticatedEntityCollectionName : string;
+    authorizedEntityCollectionName : string;
 
     authId : string;
 

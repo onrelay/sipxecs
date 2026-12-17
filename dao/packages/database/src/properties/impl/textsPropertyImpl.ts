@@ -7,6 +7,7 @@ import { DatabaseObject } from "../../core/spec/databaseObject";
 import { TextsProperty } from "../spec/textsProperty";
 import { PropertyType, PropertyTypes } from "../../core/defs/propertyType";
 import { OptionsReference } from "../../core/impl/optionsReference";
+import { ListSeparator } from "@dao/common";
 
 export class TextsPropertyImpl extends AbstractDatabaseProperty<string[]> implements TextsProperty {
 
@@ -31,6 +32,10 @@ export class TextsPropertyImpl extends AbstractDatabaseProperty<string[]> implem
     value( ignoreDefault? : boolean ) {
         return this.values( ignoreDefault );
     } 
+
+    namespaceValue() : string | undefined {
+        return this.value()?.join( ListSeparator );
+    }
 
     setValue( values : string[] | undefined ) : void {
         this.setValues( values );

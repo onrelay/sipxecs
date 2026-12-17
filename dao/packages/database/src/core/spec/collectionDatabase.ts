@@ -12,7 +12,7 @@ export interface CollectionDatabase<DerivedDocument extends DatabaseDocument>  e
 
     updateDocument(databaseDocument: DerivedDocument, force? : boolean ): Promise<void>,
 
-    deleteDocument( databaseDocument: DerivedDocument ): Promise<void>,
+    deleteDocument( databaseDocument: DerivedDocument ): Promise<boolean>,
 
     moveDocument( databaseDocument: DerivedDocument, nextCollectionDatabase : CollectionDatabase<DerivedDocument> ) : Promise<DerivedDocument>;
 

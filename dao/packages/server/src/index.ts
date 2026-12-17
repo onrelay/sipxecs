@@ -9,7 +9,6 @@ export { RestDatabaseAuthenticationFilterAction } from "./database/backends/rest
 export { RestDatabasePlatformFilterAction } from "./database/backends/rest/restDatabasePlatformFilterAction"
 export { RestDatabaseNameFilterAction } from "./database/backends/rest/restDatabaseNameFilterAction"
 export { RestDatabaseUriFilterAction } from "./database/backends/rest/restDatabaseUriFilterAction"
-export { RestDatabaseAccessFilterAction } from "./database/backends/rest/restDatabaseAccessFilterAction"
 export { AbstractDocumentRecordAction } from "./database/backends/rest/abstractDocumentRecordAction"
 export type { DocumentRecordActionParameters } from "./database/backends/rest/abstractDocumentRecordAction"
 export { AbstractRestDatabaseFilterAction } from "./database/backends/rest/abstractRestDatabaseFilterAction"
@@ -19,3 +18,5 @@ export { CreateDocumentRecordAction } from "./database/backends/rest/createDocum
 export { UpdateDocumentRecordAction } from "./database/backends/rest/updateDocumentRecordAction"
 export { DeleteDocumentRecordAction } from "./database/backends/rest/deleteDocumentRecordAction"
 export { SymmetricCipherImpl } from "./security/symmetricCipherImpl"
+export type { SessionManager } from "./session/spec/sessionManager"
+export { GenericSessionManager } from "./session/impl/genericSessionManager"

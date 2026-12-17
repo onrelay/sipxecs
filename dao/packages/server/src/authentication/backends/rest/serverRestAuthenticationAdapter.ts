@@ -1,6 +1,6 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import { TLSSocket } from "node:tls";
-import { AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods, AuthenticationService, AuthenticatedEntity, AuthenticationSessionId } from "@dao/authentication";
+import { AuthenticationCredentials, AuthenticationMethod, AuthenticationMethods, AuthenticationService, Authentication, AuthenticationSessionId } from "@dao/authentication";
 import { HttpOperation, HttpOperations } from "@dao/database";
 import { AbstractServerRestAdapter } from "../../../rest/abstractServerRestAdapter";
 import type { RestRequestContext } from "../../../rest/restServer";
@@ -99,7 +99,7 @@ export class ServerRestAuthenticationAdapter extends AbstractServerRestAdapter {
 
         let notified = false;
         const onNotify = async (
-            authenticatedEntity?: AuthenticatedEntity,
+            authentication?: Authentication,
             sessionId?: AuthenticationSessionId
         ): Promise<void> => {
             if( notified || response.writableEnded ) {
@@ -107,7 +107,7 @@ export class ServerRestAuthenticationAdapter extends AbstractServerRestAdapter {
             }
             notified = true;
 
-            if( authenticatedEntity == null || sessionId == null ) {
+            if( authentication == null || sessionId == null ) {
                 this.respondError( response, 401, AuthenticationFailedError );
                 return;
             }
@@ -115,7 +115,7 @@ export class ServerRestAuthenticationAdapter extends AbstractServerRestAdapter {
             response.setHeader( SetCookieHeader, this.sessionCookie( clientSessionId, request ) );
             response.statusCode = 200;
             response.setHeader( ContentTypeHeader, JsonContentType );
-            response.end( JSON.stringify( this.serializableEntity( authenticatedEntity ) ) );
+            response.end( JSON.stringify( this.serializableAuthentication( authentication ) ) );
         };
 
         try {
@@ -148,10 +148,10 @@ export class ServerRestAuthenticationAdapter extends AbstractServerRestAdapter {
         } );
     }
 
-    private serializableEntity( authenticatedEntity: AuthenticatedEntity ): object {
+    private serializableAuthentication( authentication: Authentication ): object {
         return {
-            ...authenticatedEntity,
-            claims: Object.fromEntries( authenticatedEntity.claims )
+            ...authentication,
+            claims: Object.fromEntries( authentication.claims )
         };
     }
 

@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../../core/types/databaseRecord";
-import { Monitor, Observable, Observation, Observations } from "@dao/common";
+import { AuthorizationTypes, ListSeparator, Monitor, Observable, Observation, Observations } from "@dao/common";
 import { GenericDatabaseDocument } from "../../core/impl/genericDatabaseDocument";
 import { AbstractDatabaseProperty } from "../../core/base/abstractDatabaseProperty";
 import { Database } from "../../core/spec/database";
@@ -11,7 +11,6 @@ import { DocumentsProperty } from "../spec/documentsProperty";
 import { PropertyType } from "../../core/defs/propertyType";
 import { DocumentsDatabaseImpl } from "../../core/impl/documentsDatabaseImpl";
 import { Template } from "../../documents/spec/template";
-import { DatabaseAccess } from "../../core/impl/databaseAccess";
 import { databaseServiceFactory } from "../../core/impl/databaseServiceFactory";
 import { TemplatedDocument } from "../../core/spec/templatedDocument";
 import { log } from "../../core/impl/genericDatabaseService";
@@ -107,6 +106,20 @@ export abstract class AbstractDocumentsProperty<DerivedDocument extends Database
         const values = this.referenceHandles();
 
         return values.size > 0 ? values : undefined;
+    }
+
+    namespaceValue() : string | undefined {
+        const values = this.handles();
+        if( values.size === 0 ) {
+            return undefined;
+        }
+        return Array.from( values.values(), handle => {
+            const documentId = this.databaseFactory().documentId( handle.uri );
+            if( documentId == null || documentId.length === 0 ) {
+                throw new Error( "Reference has no document ID: " + handle.uri );
+            }
+            return documentId;
+        } ).join( ListSeparator );
     }
 
 
@@ -587,29 +600,6 @@ export abstract class AbstractDocumentsProperty<DerivedDocument extends Database
         }  
     }
 
-    databaseAccess(): DatabaseAccess {
-
-        //log.traceIn( "userAccess()" );
-
-        try {
-            const sources = this.databases();
-
-            if( sources == null || sources.length === 0 ) {
-                //log.traceOut( "userAccess()", "no sources" );
-                return DatabaseAccess.allowNone(); 
-            }
-
-            //log.traceOut( "userAccess()", "defer to parent document" );
-            return this.parentDocument().databaseAccess();
-
-        } catch( error ) {
-
-            log.warn("path()", "Error getting database access on references ", error );
-
-            throw new Error( (error as any).message );
-        }  
-    }
-
 
     collectionName() : string | undefined {
 
@@ -709,7 +699,7 @@ export abstract class AbstractDocumentsProperty<DerivedDocument extends Database
         if( sources != null ) {
             for( const source of sources ) {
 
-                if( source != null && source.databaseAccess().allowRead ) {
+                if( source != null && source.databaseManager.authorize( AuthorizationTypes.Read, source ) ) {
     
                     if( this._databases == null ) {
                         this._databases = [];

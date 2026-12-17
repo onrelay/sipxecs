@@ -16,6 +16,10 @@ export class BooleanPropertyImpl extends AbstractBasicProperty<boolean> implemen
         }
     }
 
+    namespaceValue() : string | undefined {
+        throw new Error( "Property type does not support namespace values: " + this.type );
+    }
+
    compareTo( other : BooleanProperty ) : number {
 
         return this.compareValue( other.value() );

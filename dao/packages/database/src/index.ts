@@ -1,7 +1,7 @@
 // Core Definitions
 export { ChangeType, ChangeTypes, ChangeTypeName } from "./core/defs/changeType";
 export { Comparator, Comparators, ComparatorName } from "./core/defs/comparator";
-export { DatabaseAccessType, DatabaseAccessTypes, DatabaseOperationType, DatabaseOperationTypes } from "./core/defs/databaseOperationType";
+export { DatabaseOperationType, DatabaseOperationTypes } from "./core/defs/databaseOperationType";
 export { DatabaseType, DatabaseTypes, DatabaseTypeName } from "./core/defs/databaseType";
 export { DatabasePlatform, DatabasePlatforms, DatabasePlatformName } from "./core/defs/databasePlatform";
 export { EncodingType, EncodingTypes, EncodingTypeName } from "./core/defs/encodingType";
@@ -11,7 +11,6 @@ export { SortOrientation, SortOrientations } from "./core/defs/sortOrientation";
 export { TextType, TextTypes, TextTypeName } from "./core/defs/textType";
 
 // Core Types
-export { DatabaseAccessFilter } from "./core/types/databaseAccessFilter";
 export { DatabaseFilter } from "./core/types/databaseFilter";
 export { DatabaseQuery } from "./core/types/databaseQuery";
 export { DatabaseRecord } from "./core/types/databaseRecord";
@@ -20,6 +19,7 @@ export { DateRange } from "./core/types/dateRange";
 export { PropertiesSelector } from "./core/types/propertiesSelector";
 
 // Core Specifications (Interfaces & Descriptors)
+export { DatabaseEntity, DatabaseEntity as NamespaceEntity } from "./core/spec/databaseEntity";
 export { CollectionDatabase } from "./core/spec/collectionDatabase";
 export { CollectionGroupDatabase } from "./core/spec/collectionGroupDatabase";
 export { ConfigurationDatabaseManager } from "./core/spec/configurationDatabaseManager";
@@ -56,8 +56,7 @@ export { CollectionDatabaseImpl } from "./core/impl/collectionDatabaseImpl";
 export { CollectionGroupDatabaseImpl } from "./core/impl/collectionGroupDatabaseImpl";
 export { BasicDatabaseConverter } from "./core/impl/configurationConverter";
 export { ConfigurationDatabaseManagerImpl } from "./core/impl/configurationDatabaseManagerImpl";
-export { DatabaseAccess } from "./core/impl/databaseAccess";
-export { DatabaseAuthorizationManager } from "./core/impl/databaseAuthorizationManager";
+export { DatabasePermissionDeniedError } from "./core/impl/databasePermissionDeniedError";
 export { DatabaseObserverImpl } from "./core/impl/databaseObserverImpl";
 export { DatabaseServiceFactory, databaseServiceFactory } from "./core/impl/databaseServiceFactory";
 export { DocumentsDatabaseImpl } from "./core/impl/documentsDatabaseImpl";
@@ -74,14 +73,14 @@ export { TemplatedPropertiesImpl } from "./core/impl/templatedPropertiesImpl";
 // Documents Specifications, Base Classes & Implementations
 export { Address } from "./documents/spec/address";
 export { Change, ChangeTypePropertyKey } from "./documents/spec/change";
-export { Entity, EntityDocumentName } from "./documents/spec/entity";
+export { AuthorizedEntity, AuthorizedEntityDocumentName } from "./documents/spec/authorizedEntity";
 export { Group, GroupDocumentName } from "./documents/spec/group";
 export { Key, KeyDocumentName } from "./documents/spec/key";
 export { Setting, SettingDocumentName } from "./documents/spec/setting";
 export { Template } from "./documents/spec/template";
 export { User, UserDocumentName } from "./documents/spec/user";
 
-export { AbstractEntity } from "./documents/base/abstractEntity";
+export { AbstractAuthorizedEntity } from "./documents/base/abstractAuthorizedEntity";
 export { AbstractUser } from "./documents/base/abstractUser";
 
 export { ChangeImpl } from "./documents/impl/changeImpl";
@@ -157,8 +156,4 @@ export { TextsPropertyImpl } from "./properties/impl/textsPropertyImpl";
 // Backends
 export { AbstractFirestoreDatabaseManager } from "./backends/firestore/abstractFirestoreDatabaseManager";
 export { FirestoreConverter } from "./backends/firestore/firestoreConverter";
-
-
-
-
 

@@ -1,4 +1,4 @@
-import { AbstractState } from "@dao/common";
+import { AbstractState, AuthorizationTypes } from "@dao/common";
 import { DatabaseRecord, log } from "@dao/database";
 import {
     AbstractDocumentRecordAction,
@@ -20,25 +20,18 @@ export class ReadDocumentRecordAction extends AbstractDocumentRecordAction<Datab
 
             try {
                 await action.initializeDatabaseServices();
-                const databaseManager = action.databaseManager;
-                const documentId = databaseManager.databaseFactory().documentId( action.uri );
-                if( documentId === "new" ) {
-                    const collectionDatabase = databaseManager.databaseFactory().collectionFromUri( action.uri );
-                    if( collectionDatabase != null ) {
-                        const newId = await databaseManager.newDocumentRecordId( collectionDatabase );
-                        const newUri = action.uri.replace( /\/new(\?|$)/, "/" + newId + "$1" );
-                        const newPath = databaseManager.databaseFactory().uriToPath( newUri );
-                        if( newPath == null ) {
-                            throw new Error( "Invalid new document URI: " + action.uri );
-                        }
-                        action.documentRecord = { path: newPath };
-                        await action.finish();
-                        return;
-                    }
-                }
 
-                action.documentRecord = await databaseManager.readDocumentRecord( action.uri );
+                const databaseDocument =
+                    await action.databaseManager.databaseFactory().documentFromUri( action.uri );
+
+                if( databaseDocument?.isNew() ) {
+                    action.databaseManager.requireAuthorization( AuthorizationTypes.Create, databaseDocument.collectionDatabase );
+                    const documentId = await action.databaseManager.newDocumentRecordId( databaseDocument.collectionDatabase );
+                    databaseDocument.id.setValue( documentId );
+                }
+                action.documentRecord = await databaseDocument?.toRecord();
                 await action.finish();
+
             } catch( error ) {
                 await action.finish( error as Error );
             } finally {

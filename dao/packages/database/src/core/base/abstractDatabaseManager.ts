@@ -1,5 +1,5 @@
 import { DatabaseRecord } from "../types/databaseRecord";
-import { AbstractObservable, Monitor, Observation } from "@dao/common";
+import { AbstractObservable, AuthorizationType, AuthorizationTypes, Monitor, Observation } from "@dao/common";
 import { DatabaseManager } from "../spec/databaseManager";
 import { DatabaseConverter } from "../spec/databaseConverter";
 import { CollectionDatabase } from "../spec/collectionDatabase";
@@ -19,7 +19,31 @@ import { PropertiesSelector } from "../types/propertiesSelector";
 import { CollectionProperty } from "../../properties/spec/collectionProperty";
 import { DatabaseTypes } from "../defs/databaseType";
 import { DatabaseFactory } from "../spec/databaseFactory";
-import { DatabaseAccess, DatabasePermissionDeniedError } from "../impl/databaseAccess";
+import { DatabasePermissionDeniedError } from "../impl/databasePermissionDeniedError";
+import { DatabaseEntity } from "../spec/databaseEntity";
+import { DatabaseObject } from "../spec/databaseObject";
+import { DatabaseSubdocument } from "../spec/databaseSubdocument";
+import { SubdocumentProperty } from "../../properties/spec/subdocumentProperty";
+
+function recordsEqual( first: unknown, second: unknown ): boolean {
+    if( first === second || (first == null && second == null) ) {
+        return true;
+    }
+    if( Array.isArray( first ) && Array.isArray( second ) ) {
+        return first.length === second.length && first.every( (value, index) => recordsEqual( value, second[index] ) );
+    }
+    if( first instanceof Date && second instanceof Date ) {
+        return first.getTime() === second.getTime();
+    }
+    if( first == null || second == null || typeof first !== "object" || typeof second !== "object" ||
+        Array.isArray( first ) || Array.isArray( second ) ) {
+        return false;
+    }
+    const firstRecord = first as DatabaseRecord;
+    const secondRecord = second as DatabaseRecord;
+    const keys = new Set( [...Object.keys( firstRecord ), ...Object.keys( secondRecord )] );
+    return [...keys].every( key => recordsEqual( firstRecord[key], secondRecord[key] ) );
+}
 
 export abstract class AbstractDatabaseManager extends AbstractObservable implements DatabaseManager {
 
@@ -52,10 +76,131 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         } catch( error ) {
             log.warn( "constructor()", "Error initializing database manager", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
+    authorize( authorizationType : AuthorizationType, databaseEntity : DatabaseEntity ) : boolean {
+
+        log.traceIn( "authorize()", authorizationType, "namespace", databaseEntity.namespace() );
+
+        try {
+
+            const authorizedEntity = this.databaseFactory().databaseService.authorizedEntity();
+
+            const result = authorizedEntity != null &&  databaseEntity.namespace() != null &&
+                authorizedEntity.isAuthorized( authorizationType, databaseEntity.namespace() );
+
+            log.traceOut( "authorize()", authorizationType, "namespace", databaseEntity.namespace(), result );
+            return result;
+
+        } catch( error ) {
+
+            log.warn( "Error authorizing", authorizationType, databaseEntity.namespace(), error );
+
+            throw error;
+        }
+    }
+
+    requireAuthorization( authorizationType : AuthorizationType, databaseEntity : DatabaseEntity ) : void {
+        if( !this.authorize( authorizationType, databaseEntity ) ) {
+            throw new DatabasePermissionDeniedError( authorizationType, databaseEntity );
+        }
+    }
+
+    private requirePropertyChanges(
+        databaseObject: DatabaseObject, previousObject: DatabaseObject,
+        previousRecord: DatabaseRecord, nextRecord: DatabaseRecord
+    ): boolean {
+        let changed = false;
+        for( const [key, property] of databaseObject.properties() ) {
+        const previousValue = previousRecord[key];
+        const nextValue = nextRecord[key];
+        if( recordsEqual( previousValue, nextValue ) ) {
+            continue;
+        }
+        const previousProperty = previousObject.property( key );
+        if( previousProperty == null ) {
+            throw new Error( "Stored document property is not available: " + property.namespace() );
+        }
+        if( property.type === PropertyTypes.Subdocument &&
+            (previousValue == null || (typeof previousValue === "object" && !Array.isArray( previousValue ))) &&
+            (nextValue == null || (typeof nextValue === "object" && !Array.isArray( nextValue ))) ) {
+            const subdocument = (property as SubdocumentProperty<DatabaseSubdocument>).subdocument();
+            const previousSubdocument = (previousProperty as SubdocumentProperty<DatabaseSubdocument>).subdocument();
+            if( subdocument == null || previousSubdocument == null ) {
+                throw new Error( "Changed subdocument is not available: " + property.namespace() );
+            }
+            changed = this.requirePropertyChanges( subdocument, previousSubdocument,
+                (previousValue ?? {}) as DatabaseRecord, (nextValue ?? {}) as DatabaseRecord ) || changed;
+        } else {
+            let oldValue = previousValue;
+            let newValue = nextValue;
+            if( property.encrypted() ) {
+                if( property.compareTo( previousProperty ) === 0 ) {
+                    continue;
+                }
+                oldValue = previousProperty.value( true );
+                newValue = property.value( true );
+            }
+            const operation = oldValue == null ? AuthorizationTypes.Create :
+                newValue == null ? AuthorizationTypes.Delete : AuthorizationTypes.Update;
+            this.requireAuthorization( operation, property );
+            changed = true;
+        }
+        }
+        return changed;
+    }
+
+    private propertyRecord(
+        documentPath: string, property: DatabaseProperty<any>, document: DatabaseDocument, record: DatabaseRecord
+    ): { record: DatabaseRecord; property: DatabaseProperty<any> } {
+        if( property.databaseManager() !== this ||
+        !this.databaseFactory().equalUris( property.parentDocument().path(), documentPath ) ) {
+        throw new Error( "Database property does not belong to the requested document" );
+        }
+        const parentKeys: string[] = [];
+        let parent = property.parent;
+        if( parent.property( property.key() ) !== property ) {
+        throw new Error( "Database property is not owned by its parent" );
+        }
+        while( parent.parent != null ) {
+        const child = parent;
+        const owner = parent.parent;
+        const parentProperty = [...owner.properties().values()].find( candidate =>
+            candidate.type === PropertyTypes.Subdocument &&
+            (candidate as SubdocumentProperty<DatabaseSubdocument>).subdocument() === child
+        );
+        if( parentProperty == null ) {
+            throw new Error( "Unsupported database property parent" );
+        }
+        parentKeys.unshift( parentProperty.key() );
+        parent = owner;
+        }
+        let result = record;
+        let storedParent: DatabaseObject = document;
+        for( const key of parentKeys ) {
+        const value = result[key];
+        if( value == null || typeof value !== "object" || Array.isArray( value ) ) {
+            throw new Error( "Database property parent is not available: " + key );
+        }
+        const storedProperty = storedParent.property( key );
+        if( storedProperty == null || storedProperty.type !== PropertyTypes.Subdocument ) {
+            throw new Error( "Stored database property parent is not available: " + key );
+        }
+        const storedSubdocument = (storedProperty as SubdocumentProperty<DatabaseSubdocument>).subdocument();
+        if( storedSubdocument == null ) {
+            throw new Error( "Stored database subdocument is not available: " + key );
+        }
+        storedParent = storedSubdocument;
+        result = value as DatabaseRecord;
+        }
+        const storedProperty = storedParent.property( property.key() );
+        if( storedProperty == null || storedProperty.type !== property.type ) {
+        throw new Error( "Stored database property is not available: " + property.key() );
+        }
+        return { record: result, property: storedProperty };
+    }
 
     async documents( collectionDatabase : CollectionDatabase<DatabaseDocument>, documentPaths : string[] ) : Promise<Map<string,DatabaseDocument>> {
 
@@ -63,9 +208,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
             collectionDatabase.requireListAccess();
-            if( !collectionDatabase.databaseAccess().allowRead ) {
-                throw new Error( "No read access to collection " + collectionDatabase.collectionName() );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, collectionDatabase );
 
             let initialResult = new Map<string,DatabaseDocument>();
 
@@ -73,7 +216,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                 await Promise.all( documentPaths.map( async documentPath => {
                     const databaseDocument = collectionDatabase.newDocument( documentPath );
                     await this.readDocument( collectionDatabase, databaseDocument );
-                    if( databaseDocument.databaseAccess().allowList ) {
+                    if( this.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                         initialResult.set( documentPath, databaseDocument );
                     }
                 } ) );
@@ -86,7 +229,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading documents", collectionDatabase.collectionName(), error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -100,11 +243,26 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             let storedDocument = collectionDatabase.newDocument( documentPath );
 
-            await this.readDocument( collectionDatabase, storedDocument );
+            if( !await this.readDocument( collectionDatabase, storedDocument ) ) {
+                throw new Error( "No document found at: " + documentPath );
+            }
 
             let storedDocumentData = await storedDocument.toRecord();
 
-            await property.toRecord( storedDocumentData );
+            const storedProperty = this.propertyRecord( documentPath, property, storedDocument, storedDocumentData );
+            const propertyRecord = storedProperty.record;
+            const previousValue = propertyRecord[property.key()];
+            const nextPropertyRecord: DatabaseRecord = {};
+            await property.toRecord( nextPropertyRecord );
+            if( !recordsEqual( previousValue, nextPropertyRecord[property.key()] ) &&
+                (!property.encrypted() || property.compareTo( storedProperty.property ) !== 0) ) {
+                this.requireAuthorization( AuthorizationTypes.Create, property );
+            }
+            if( nextPropertyRecord[property.key()] == null ) {
+                delete propertyRecord[property.key()];
+            } else {
+                propertyRecord[property.key()] = nextPropertyRecord[property.key()];
+            }
 
             storedDocument.fromRecord( storedDocumentData );
 
@@ -116,7 +274,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "("+collectionDatabase.collectionName()+")", "addProperty()", "Error reading database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -129,11 +287,15 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             let storedDocument = collectionDatabase.newDocument( documentPath );
 
-            await this.readDocument( collectionDatabase, storedDocument );
+            if( !await this.readDocument( collectionDatabase, storedDocument ) ) {
+                throw new Error( "No document found at: " + documentPath );
+            }
 
             let storedDocumentData = await storedDocument.toRecord();
 
-            property.fromRecord( storedDocumentData[property.key()] as DatabaseRecord );
+            const propertyRecord = this.propertyRecord( documentPath, property, storedDocument, storedDocumentData ).record;
+            this.requireAuthorization( AuthorizationTypes.Read, property );
+            property.fromRecord( propertyRecord );
 
             log.traceOut( "("+collectionDatabase.collectionName()+")", "readProperty()" );
 
@@ -141,7 +303,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "("+collectionDatabase.collectionName()+")", "addProperty()", "Error reading database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
 
     }
@@ -155,11 +317,26 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             let storedDocument = collectionDatabase.newDocument( documentPath );
 
-            await this.readDocument( collectionDatabase, storedDocument );
+            if( !await this.readDocument( collectionDatabase, storedDocument ) ) {
+                throw new Error( "No document found at: " + documentPath );
+            }
 
             let storedDocumentData = await storedDocument.toRecord();
 
-            await property.toRecord( storedDocumentData );
+            const storedProperty = this.propertyRecord( documentPath, property, storedDocument, storedDocumentData );
+            const propertyRecord = storedProperty.record;
+            const previousValue = propertyRecord[property.key()];
+            const nextPropertyRecord: DatabaseRecord = {};
+            await property.toRecord( nextPropertyRecord );
+            if( !recordsEqual( previousValue, nextPropertyRecord[property.key()] ) &&
+                (!property.encrypted() || property.compareTo( storedProperty.property ) !== 0) ) {
+                this.requireAuthorization( AuthorizationTypes.Update, property );
+            }
+            if( nextPropertyRecord[property.key()] == null ) {
+                delete propertyRecord[property.key()];
+            } else {
+                propertyRecord[property.key()] = nextPropertyRecord[property.key()];
+            }
 
             storedDocument.fromRecord( storedDocumentData )
 
@@ -171,7 +348,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "("+collectionDatabase.collectionName()+")", "updateProperty()", "Error updating database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }      
     }
 
@@ -184,11 +361,17 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             let storedDocument = collectionDatabase.newDocument( documentPath );
 
-            await this.readDocument( collectionDatabase, storedDocument );
+            if( !await this.readDocument( collectionDatabase, storedDocument ) ) {
+                throw new Error( "No document found at: " + documentPath );
+            }
 
             let storedDocumentData = await storedDocument.toRecord();
 
-            delete storedDocumentData[property.key()];
+            const propertyRecord = this.propertyRecord( documentPath, property, storedDocument, storedDocumentData ).record;
+            if( propertyRecord[property.key()] != null ) {
+                this.requireAuthorization( AuthorizationTypes.Delete, property );
+            }
+            delete propertyRecord[property.key()];
 
             storedDocument.fromRecord( storedDocumentData )
 
@@ -200,7 +383,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "("+collectionDatabase.collectionName()+")", "updateProperty()", "Error updating database property", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }      
     }
 
@@ -333,46 +516,30 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         return this.documentsWithProperties( database, properties ); 
     }
  
-    async collectionGroup( collectionGroupDatabase : CollectionGroupDatabase<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>> {
+    async collectionGroup( collectionGroupDatabase : CollectionGroupDatabase<DatabaseDocument>, databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DatabaseDocument>> {
         
         log.traceIn( "("+collectionGroupDatabase.collectionName()+")", "collectionGroup()");
 
         try {
 
             collectionGroupDatabase.requireListAccess();
-            if( !collectionGroupDatabase.databaseAccess().allowRead ) {
-                throw new Error( DatabasePermissionDeniedError );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, collectionGroupDatabase );
 
             let result = new Map<string,DatabaseDocument>();
 
-            const documentRecords = await this.documentRecords( collectionGroupDatabase );
+            const documentRecords = await this.documentRecords( collectionGroupDatabase, databaseFilters );
 
             if( documentRecords != null ) {
 
-                await Promise.all( Array.from( documentRecords.entries() ).map( async documentRecordEntry => { 
-
-                    try {
-                        const documentUri = documentRecordEntry[0];
-                        const documentRecord = documentRecordEntry[1];
-
-                        const databaseDocument = 
-                            await this.databaseFactory().documentFromRecord( 
-                                documentUri, documentRecord ) as DatabaseDocument;
-                        
-                        if (databaseDocument == null) {    
-                            throw new Error("Unable to read document from data: " + documentRecord);
-                        } 
-
-                        if( databaseDocument.databaseAccess().allowList ) {
-                            result.set( documentUri, databaseDocument );
-                        }
-
-
-                    } catch (error) {
-                        log.warn("Error reading document snapshot", error);
-                    }               
-                }));
+                await Promise.all( Array.from( documentRecords.entries() ).map( async ([documentUri, documentRecord]) => {
+                    const databaseDocument = await this.databaseFactory().documentFromRecord( documentUri, documentRecord );
+                    if( databaseDocument == null ) {
+                        throw new Error( "Unable to read document from data: " + documentUri );
+                    }
+                    if( this.authorize( AuthorizationTypes.List, databaseDocument ) ) {
+                        result.set( documentUri, databaseDocument );
+                    }
+                } ) );
             }
 
             log.traceOut( "("+collectionGroupDatabase.collectionName()+")", "collectionGroup()", result.size );
@@ -382,7 +549,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading collection group", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -392,9 +559,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
             collectionGroupDatabase.requireListAccess();
-            if( !collectionGroupDatabase.databaseAccess().allowRead ) {
-                throw new Error( DatabasePermissionDeniedError );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, collectionGroupDatabase );
 
             let result = new Map<string,ReferenceHandle<DatabaseDocument>>();
 
@@ -416,7 +581,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        if( databaseDocument.databaseAccess().allowList ) {
+                        if( this.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                             result.set( documentPath, databaseDocument.referenceHandle() );
                         }
 
@@ -434,47 +599,32 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading reference handles", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
     
-    async collection( collectionDatabase : CollectionDatabase<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>> {
+    async collection( collectionDatabase : CollectionDatabase<DatabaseDocument>, databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DatabaseDocument>> {
         
         log.traceIn( "("+collectionDatabase.collectionName()+")", "collection()");
 
         try {
 
             collectionDatabase.requireListAccess();
-            if( !collectionDatabase.databaseAccess().allowRead ) {
-                throw new Error( DatabasePermissionDeniedError );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, collectionDatabase );
 
             let result = new Map<string,DatabaseDocument>();
 
-            const documentRecords = await this.documentRecords( collectionDatabase );
+            const documentRecords = await this.documentRecords( collectionDatabase, databaseFilters );
 
             if( documentRecords != null ) {
 
-                await Promise.all( Array.from( documentRecords.entries() ).map( async documentRecordEntry => { 
-
-                    try {
-                        const documentPath = documentRecordEntry[0];
-                        const rawDatabaseDocument = documentRecordEntry[1];
-
-                        const databaseDocument = 
-                            await this.databaseFactory().documentFromRecord(
-                                documentPath, rawDatabaseDocument) as DatabaseDocument;
-    
-                        if (databaseDocument == null) {    
-                            throw new Error("Unable to read document from data: " + rawDatabaseDocument);
-                        } 
-                                            
-                        result.set(documentPath, databaseDocument);
-
-                    } catch (error) {
-                        log.warn("Error reading document snapshot", error);
-                    }               
-                }));
+                await Promise.all( Array.from( documentRecords.entries() ).map( async ([documentPath, record]) => {
+                    const databaseDocument = await this.databaseFactory().documentFromRecord( documentPath, record );
+                    if( databaseDocument == null ) {
+                        throw new Error( "Unable to read document from data: " + documentPath );
+                    }
+                    result.set( documentPath, databaseDocument );
+                } ) );
             }
 
             log.traceOut( "("+collectionDatabase.collectionName()+")", "collection()", result.size );
@@ -484,7 +634,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading collection", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -495,9 +645,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         try {
 
             collectionDatabase.requireListAccess();
-            if( !collectionDatabase.databaseAccess().allowRead ) {
-                throw new Error( DatabasePermissionDeniedError );
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, collectionDatabase );
 
             let result = new Map<string,ReferenceHandle<DatabaseDocument>>();
 
@@ -519,7 +667,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        if( databaseDocument.databaseAccess().allowList ) {
+                        if( this.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                             result.set( databaseDocument.path(), databaseDocument.referenceHandle() );
                         }
 
@@ -536,7 +684,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading reference handles", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
  
@@ -544,13 +692,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         log.traceIn( "("+collectionDatabase.collectionName()+")", "createDocument()", databaseDocument.referenceHandle().path);
 
         try {
-            if( !collectionDatabase.databaseAccess().allowCreate) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Create, collectionDatabase );
 
-            if( !databaseDocument.databaseAccess().allowCreate) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Create, databaseDocument );
 
             if( collectionDatabase.owner() != null ) {
 
@@ -610,7 +754,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error creating document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         };
     }
 
@@ -619,9 +763,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
         //log.traceIn( "readDocument()", databaseDocument.referenceHandle().title);
 
         try {
-            if( !databaseDocument.databaseAccess().allowRead ) {
-                throw new Error( "permissionDenied");
-            }
+            this.requireAuthorization( AuthorizationTypes.Read, databaseDocument );
 
             if( databaseDocument.id.value() == null  ) {
                 throw new Error( "documentNotCreated" );
@@ -647,7 +789,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error reading document", error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -659,14 +801,6 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
-            const databaseAccess = databaseDocument.databaseAccess();
-
-            // log.debug( "("+collectionDatabase.collectionName()+")", "updateDocument()", {databaseAccess} );
-
-            if( !databaseAccess.allowUpdate ) {
-                throw new Error( "permissionDenied" );
-            }
-            
             if( databaseDocument.id.value() == null || databaseDocument.id.value()!.length === 0 ) {
                 throw new Error( "documentNotCreated");
             }
@@ -677,9 +811,21 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                 throw new Error( "No document found at: " + databaseDocument.path() )
             }
 
+            const storedDocument = collectionDatabase.newDocument( databaseDocument.uri() );
+            storedDocument.fromRecord( existingDatabaseDocumentRecord );
+            const previousRecord = await storedDocument.toRecord( true );
+            const nextRecord = await databaseDocument.toRecord( true );
+            let changed = this.requirePropertyChanges( databaseDocument, storedDocument, previousRecord, nextRecord );
+            for( const key of new Set( [...Object.keys( previousRecord ), ...Object.keys( nextRecord )] ) ) {
+                if( databaseDocument.property( key ) == null && !recordsEqual( previousRecord[key], nextRecord[key] ) ) {
+                    this.requireAuthorization( AuthorizationTypes.Update, databaseDocument );
+                    changed = true;
+                }
+            }
+
             let documentRecord = await databaseDocument.toRecord( force );
 
-            if( JSON.stringify( documentRecord ) === JSON.stringify( existingDatabaseDocumentRecord ) ) {
+            if( !changed ) {
                 //log.debug( "("+collectionDatabase.collectionName()+")", "no change" );
                 return false;
             }
@@ -701,7 +847,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error updating document", collectionDatabase.collectionName(), error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -711,13 +857,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
-            if( !collectionDatabase.databaseAccess().allowDelete) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Delete, collectionDatabase );
 
-            if( !databaseDocument.databaseAccess().allowDelete) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Delete, databaseDocument );
 
             if( databaseDocument.id.value() == null ) {
                 throw new Error( "documentNotCreated"  );
@@ -733,7 +875,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error deleting document", collectionDatabase.collectionName(), error );
 
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -744,13 +886,9 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
         try {
 
-            if( !collectionDatabase.databaseAccess().allowDelete) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Delete, collectionDatabase );
 
-            if( !databaseDocument.databaseAccess().allowDelete) {
-                throw new Error( "permissionDenied" );
-            }
+            this.requireAuthorization( AuthorizationTypes.Delete, databaseDocument );
 
             if( databaseDocument.id.value() == null ) {
                 throw new Error( "documentNotCreated"  );
@@ -787,7 +925,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
             log.warn( "Error archiving document", collectionDatabase.collectionName(), error );
             
-            throw new Error( (error as any).message );
+            throw error;
         }
     }
 
@@ -833,7 +971,7 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
                             throw new Error("Unable to read document from data: " + rawDatabaseDocument);
                         } 
 
-                        if( databaseDocument.databaseAccess().allowList ) {
+                        if( this.authorize( AuthorizationTypes.List, databaseDocument ) ) {
                             result.set( documentPath, databaseDocument);
                         }
                         
@@ -975,10 +1113,6 @@ export abstract class AbstractDatabaseManager extends AbstractObservable impleme
 
     databaseFactory() : DatabaseFactory {
         return this._databaseFactory!;
-    }
-
-    databaseAccessForPath( _databasePath: string ): DatabaseAccess | undefined {
-        return undefined;
     }
 
     setDatabaseFactory( databaseFactory : DatabaseFactory ) : void {

@@ -1,14 +1,15 @@
 import { AbstractSipxGroup } from "./abstractSipxGroup";
-import { AbstractUser, CollectionDatabase, Database, ReferenceHandle, ReferencesProperty, ReferencesPropertyImpl, TextProperty, TextPropertyImpl, TextsProperty, TextsPropertyImpl, TextTypes, User, XmlObject } from "@dao/database";
+import { AbstractUser, BooleanPropertyImpl, CollectionDatabase, Database, DatabaseRecord, ReferenceHandle, ReferencesProperty, ReferencesPropertyImpl, SubdocumentPropertyImpl, TextProperty, TextPropertyImpl, TextsProperty, TextsPropertyImpl, TextTypes, User, XmlObject } from "@dao/database";
 import { SipxGroup, SipxGroupDocumentName } from "../spec/sipxGroup";
 import { SipxUser, SipxUserDocumentName } from "../spec/sipxUser";
-
-export function isValidSipxUserId( userId: string ): boolean {
-    return userId.length > 0 && !/[\/\\?#%:]/.test( userId ) &&
-        ![".", "..", "new"].includes( userId );
-}
+import { SipxUserProfileImpl } from "./sipxUserProfileImpl";
 
 export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
+
+    static isValidSipxUserId( userId: string ): boolean {
+        return userId.length > 0 && !/[\/\\?#%:]/.test( userId ) &&
+            ![".", "..", "new"].includes( userId );
+    }
 
     constructor( userCollection: CollectionDatabase<User>, documentPath?: string ) {
         super( SipxUserDocumentName, userCollection, documentPath );
@@ -16,7 +17,12 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
         this.sipxId = new TextPropertyImpl( this );
         this.pin = new TextPropertyImpl( this, TextTypes.Password );
         this.sipPassword = new TextPropertyImpl( this, TextTypes.Password );
+        this.voicemailPin = new TextPropertyImpl( this, TextTypes.Password );
+        this.branchName = new TextPropertyImpl( this );
+        this.notified = new BooleanPropertyImpl( this );
+        this.userProfile = new SubdocumentPropertyImpl( this, () => new SipxUserProfileImpl( this ) );
         this.aliases = new TextsPropertyImpl( this );
+        this.permissions = new TextsPropertyImpl( this );
         this.groups = new ReferencesPropertyImpl<SipxGroup>(
             this,
             () => {
@@ -28,13 +34,29 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
                     : [];
             }
         );
+
     }
 
     readonly sipxId: TextProperty;
     readonly pin: TextProperty;
     readonly sipPassword: TextProperty;
+    readonly voicemailPin: TextProperty;
+    readonly branchName: TextProperty;
+    readonly notified: BooleanPropertyImpl;
+    readonly userProfile: SubdocumentPropertyImpl<SipxUserProfileImpl>;
     readonly groups: ReferencesProperty<SipxGroup>;
     readonly aliases: TextsProperty;
+    readonly permissions: TextsProperty;
+
+    override fromRecord( record: DatabaseRecord ): void {
+        super.fromRecord( record );
+        this.rememberEmailValues();
+    }
+
+    override async toRecord( force?: boolean ): Promise<DatabaseRecord> {
+        this.synchronizeEmail();
+        return super.toRecord( force );
+    }
 
     override fromJson( json: string ): void {
         let value: unknown;
@@ -47,7 +69,7 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
             throw new Error( "Invalid sipX user JSON" );
         }
         const user = value as Record<string, unknown>;
-        if( typeof user.userName !== "string" || !isValidSipxUserId( user.userName ) ) {
+        if( typeof user.userName !== "string" || !SipxUserImpl.isValidSipxUserId( user.userName ) ) {
             throw new Error( "sipX user JSON has missing or unsupported userName" );
         }
         const text = ( field: string ): string | undefined => {
@@ -70,18 +92,20 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
         this.lastName.setValue( text( "lastName" ) );
         this.sipPassword.setValue( text( "sipPassword" ) );
         this.pin.setValue( text( "pintoken" ) );
-        if( user.userProfile != null ) {
-            if( typeof user.userProfile !== "object" || Array.isArray( user.userProfile ) ) {
-                throw new Error( "Invalid sipX user profile" );
-            }
-            const email = (user.userProfile as Record<string, unknown>).emailAddress;
-            if( email != null && typeof email !== "string" ) {
-                throw new Error( "Invalid sipX user email address" );
-            }
-            this.email.setValue( email ?? undefined );
-        } else {
-            this.email.setValue( undefined );
+        this.voicemailPin.setValue( text( "voicemailPin" ) );
+        this.branchName.setValue( text( "branchName" ) );
+        if( user.notified != null && typeof user.notified !== "boolean" ) {
+            throw new Error( "Invalid sipX user field: notified" );
         }
+        this.notified.setValue( user.notified ?? undefined );
+        const profile = this.userProfile.subdocument()!;
+        profile.fromProfileJson( user.userProfile );
+        this.email.setValue( profile.emailAddress.value() );
+        if( user.permissions != null &&
+            (!Array.isArray( user.permissions ) || !user.permissions.every( permission => typeof permission === "string" )) ) {
+            throw new Error( "Invalid sipX user permissions" );
+        }
+        this.permissions.setValue( user.permissions ?? undefined );
         if( user.aliases != null ) {
             if( !Array.isArray( user.aliases ) || !user.aliases.every( alias => typeof alias === "string" ) ) {
                 throw new Error( "Invalid sipX user aliases" );
@@ -105,7 +129,7 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
                     throw new Error( "Invalid sipX user group" );
                 }
                 const uri = this.databaseFactory().uriFromCollectionName(
-                    groupCollection.collectionName(), String( group.id ), groupCollection.databaseManager
+                    groupCollection.collectionName(), String( group.id )
                 );
                 handles.set( uri, new ReferenceHandle<SipxGroup>( {
                     path: uri, uri, title: group.name, documentReference: { path: uri, uri, title: group.name }
@@ -115,11 +139,13 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
         } else {
             this.groups.setDocuments( new Map() );
         }
+        this.rememberEmailValues();
     }
 
     override async toJson(): Promise<string> {
+        this.synchronizeEmail();
         const userName = this.id.value();
-        if( userName == null || !isValidSipxUserId( userName ) ) {
+        if( userName == null || !SipxUserImpl.isValidSipxUserId( userName ) ) {
             throw new Error( "Valid sipX user ID is required" );
         }
         const groups = Array.from( this.groups.referenceHandles().values(), handle => {
@@ -132,15 +158,18 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
             }
             return { name: groupName };
         } );
+        const profile = this.userProfile.subdocument()?.toProfileJson() ?? {};
         return JSON.stringify( {
             userName,
             firstName: this.firstName.value(),
             lastName: this.lastName.value(),
             pintoken: this.pin.value(),
             sipPassword: this.sipPassword.value(),
+            branchName: this.branchName.value(),
+            notified: this.notified.value(),
             aliases: this.aliases.values(),
             groups,
-            userProfile: this.email.value() == null ? undefined : { emailAddress: this.email.value() }
+            userProfile: Object.values( profile ).some( value => value != null ) ? profile : undefined
         } );
     }
 
@@ -167,8 +196,7 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
                 groupCollection,
                 this.databaseFactory().uriFromCollectionName(
                     groupCollection.collectionName()!,
-                    this.extractXmlTag( groupBlock, "id" ) ?? this.extractXmlTag( groupBlock, "name" )!,
-                    groupCollection.databaseManager
+                    this.extractXmlTag( groupBlock, "id" ) ?? this.extractXmlTag( groupBlock, "name" )!
                 )
             );
 
@@ -190,8 +218,14 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
         this.email.setValue( emailAddress );
         this.pin.setValue( pin );
         this.sipPassword.setValue( sipPassword );
+        this.voicemailPin.setValue( undefined );
+        this.branchName.setValue( undefined );
+        this.notified.setValue( undefined );
+        this.userProfile.subdocument()!.fromProfileJson( undefined );
         this.groups.setDocuments( groupHandles );
         this.aliases.setValue( aliases );
+        this.permissions.setValue( undefined );
+        this.rememberEmailValues();
     }
 
     toXml(): string {
@@ -238,6 +272,33 @@ export class SipxUserImpl extends AbstractUser implements SipxUser, XmlObject {
         const match = xml.match( new RegExp( "<" + tag + ">(.*?)</" + tag + ">", "s" ) );
         return match ? match[1].trim() : undefined;
     }
+
+    private rememberEmailValues(): void {
+        this.lastEmail = this.email.value();
+        this.lastProfileEmail = this.userProfile.subdocument()?.emailAddress.value();
+    }
+
+    private synchronizeEmail(): void {
+        const profileEmail = this.userProfile.subdocument()!.emailAddress;
+        const emailValue = this.email.value();
+        const profileEmailValue = profileEmail.value();
+        const emailChanged = emailValue !== this.lastEmail;
+        const profileEmailChanged = profileEmailValue !== this.lastProfileEmail;
+        if( emailValue !== profileEmailValue ) {
+            if( emailChanged && profileEmailChanged ) {
+                throw new Error( "Conflicting sipX user email changes" );
+            }
+            if( emailChanged || (!profileEmailChanged && profileEmailValue == null) ) {
+                profileEmail.setValue( emailValue );
+            } else {
+                this.email.setValue( profileEmailValue );
+            }
+        }
+        this.rememberEmailValues();
+    }
+
+    private lastEmail?: string;
+    private lastProfileEmail?: string;
 
     private extractXmlBlocks( xml: string, tag: string ): string[] {
 

@@ -7,7 +7,6 @@ import { PropertyType, PropertyTypes } from "../../core/defs/propertyType";
 import { Database } from "../../core/spec/database";
 import { CollectionDatabase } from "../../core/spec/collectionDatabase";
 import { CollectionGroupDatabase } from "../../core/spec/collectionGroupDatabase";
-import { DatabaseAccess } from "../../core/impl/databaseAccess";
 import { log } from "../../core/impl/genericDatabaseService";
 import { databaseServiceFactory } from "../../core/impl/databaseServiceFactory";
 
@@ -122,10 +121,6 @@ export class CollectionPropertyImpl<DerivedDocument extends DatabaseDocument>
         throw new Error("Unsupported")
     }
 
-    databaseAccess() : DatabaseAccess {
-
-        return this.database().databaseAccess();
-    }
 
 
     private readonly _collectionName : string;

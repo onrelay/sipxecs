@@ -2,16 +2,16 @@ import { Context, log } from "@dao/common";
 import {
     AuthenticationCredentials,
     AuthenticationMethod,
-    AuthenticatedEntity,
+    Authentication,
     AuthenticationSessionId
 } from "@dao/authentication";
 import { AbstractSipxAuthenticationService } from "../../authentication/abstractSipxAuthenticationService";
 import { SipxAuthenticate } from "../action/sipxAuthenticate";
-import { SipxSessionManager } from "../application/sipxSessionManager";
+import { SessionManager } from "@dao/server";
 
 export class SipxServerAuthenticationService extends AbstractSipxAuthenticationService {
 
-    constructor( context: Context, private readonly sessionManager: SipxSessionManager ) {
+    constructor( context: Context, private readonly sessionManager: SessionManager ) {
         super( context );
     }
 
@@ -19,7 +19,7 @@ export class SipxServerAuthenticationService extends AbstractSipxAuthenticationS
         authenticationMethod: AuthenticationMethod,
         authenticationCredentials: AuthenticationCredentials,
         onLoginNotify: (
-            authenticatedEntity?: AuthenticatedEntity,
+            authentication?: Authentication,
             sessionId?: AuthenticationSessionId
         ) => Promise<void>,
         clientSessionId: string
@@ -33,7 +33,7 @@ export class SipxServerAuthenticationService extends AbstractSipxAuthenticationS
 
         try {
             const result = await action.execute();
-            await onLoginNotify( result.authenticatedEntity, result.sessionId );
+            await onLoginNotify( result.authentication, result.sessionId );
         } catch( error ) {
             log.warn( "Error authenticating server session", clientSessionId, error );
             throw error;

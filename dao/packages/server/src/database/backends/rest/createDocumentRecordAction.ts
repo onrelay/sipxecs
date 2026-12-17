@@ -6,6 +6,11 @@ export class CreateDocumentRecordAction extends AbstractWriteDocumentRecordActio
     }
 
     protected async writeDocumentRecord(): Promise<void> {
-        await this.databaseManager.createDocumentRecord( this.uri, this.documentRecord );
+        const document = this.databaseManager.databaseFactory().newDocumentFromUri( this.uri );
+        if( document == null ) {
+            throw new Error( "Invalid document URI: " + this.uri );
+        }
+        document.fromRecord( { ...this.documentRecord } );
+        await document.create();
     }
 }

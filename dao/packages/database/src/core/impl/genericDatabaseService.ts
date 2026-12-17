@@ -1,7 +1,7 @@
 import { AbstractService, Context, Logger, LoggerFactory, Monitor, Observable, Observation, Observations } from "@dao/common";
 import { DatabaseService, DatabaseServiceName } from "../spec/databaseService";
 import { DatabaseFactory } from "../spec/databaseFactory";
-import { Entity } from "../../documents/spec/entity";
+import { AuthorizedEntity } from "../../documents/spec/authorizedEntity";
 import { DatabasePlatform } from "../defs/databasePlatform";
 import { SecurityService } from "@dao/security";
 
@@ -43,6 +43,7 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
     }
 
     protected async onStop() : Promise<void> {
+        await this.setAuthorizedEntity( undefined );
     }
 
     async addDatabaseFactory( databaseFactory : DatabaseFactory ) : Promise<void> {
@@ -101,11 +102,11 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
         return "/" + databasePlatform + "/" + databaseName;
     }
 
-    async updateCurrentEntity( 
+    async updateAuthorizedEntity(
         entityCollectionName : string, 
-        authId : string ) : Promise<Entity | undefined> {
+        authId : string ) : Promise<AuthorizedEntity | undefined> {
 
-        log.traceIn( "updateCurrentEntity()", authId );
+        log.traceIn( "updateAuthorizedEntity()", authId );
 
         try {/*
             const databaseManager = 
@@ -114,75 +115,75 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
 
             const entity = await databaseManager.documentWithProperty( 
                 this.databaseFactory.collectionGroupDatabaseFromCollectionName( entityCollectionName )!,
-                "authId", authId ) as Entity;
+                "authId", authId ) as AuthorizedEntity;
 
-            this.setCurrentEntity( entity );
+            this.setAuthorizedEntity( entity );
 
-            log.traceOut( "updateCurrentEntity()", entity != null ? entity.uri() : undefined  );
+            log.traceOut( "updateAuthorizedEntity()", entity != null ? entity.uri() : undefined  );
             return entity;
             */
            return undefined;
 
         } catch (error) {
-            log.warn("updateCurrentEntity()", "Error querying entity with auth ID: " + authId, error);
+            log.warn("updateAuthorizedEntity()", "Error querying entity with auth ID: " + authId, error);
 
-            this.setCurrentEntity( undefined );
+            await this.setAuthorizedEntity( undefined );
 
             throw new Error( (error as any).message );
         }
     }
 
-    async setCurrentEntity( entity? : Entity) : Promise<void> {
+    async setAuthorizedEntity( entity? : AuthorizedEntity) : Promise<void> {
 
-        log.traceIn( "setCurrentEntity()", entity?.uri() );
+        log.traceIn( "setAuthorizedEntity()", entity?.uri() );
 
         try {
-            if( entity == null && this._currentEntity == null ) {
+            if( entity == null && this._authorizedEntity == null ) {
 
-                log.traceOut( "setCurrentEntity()", "no change, already cleared" );
+                log.traceOut( "setAuthorizedEntity()", "no change, already cleared" );
                 return;
             }
 
-            if( entity == null && this._currentEntity != null ) {
+            if( entity == null && this._authorizedEntity != null ) {
 
-                delete this._currentEntity;
+                delete this._authorizedEntity;
 
-                await this.clearCurrentEntityKeys();
+                await this.clearAuthorizedEntityKeys();
 
-                log.traceOut( "setCurrentEntity()", "cleared current entity" );
+                log.traceOut( "setAuthorizedEntity()", "cleared authorized entity" );
                 return;
             }
 
             if( entity!.id.value() == null ) {
 
-                throw new Error( "Current entity must have a valid document ID");
+                throw new Error( "Authorized entity must have a valid document ID");
             }
 
-            this._currentEntity = entity;
-            await this.updateCurrentEntityKeys();
-            log.traceOut( "setCurrentEntity()", "updated current entity" );
+            this._authorizedEntity = entity;
+            await this.updateAuthorizedEntityKeys();
+            log.traceOut( "setAuthorizedEntity()", "updated authorized entity" );
 
         } catch (error) {
-            log.warn("init()", "Error setting current entity", error);
+            log.warn("init()", "Error setting authorized entity", error);
 
-            await this.clearCurrentEntityKeys();
-            delete this._currentEntity;
+            await this.clearAuthorizedEntityKeys();
+            delete this._authorizedEntity;
 
             throw new Error( (error as any).message );
         }
 
     }
 
-    currentEntity() : Entity | undefined {
+    authorizedEntity() : AuthorizedEntity | undefined {
 
-        return this._currentEntity;
+        return this._authorizedEntity;
     }
 
     
-    async clearCurrentEntityKeys() : Promise<void> {
+    async clearAuthorizedEntityKeys() : Promise<void> {
     }
 
-    async updateCurrentEntityKeys() : Promise<void> {
+    async updateAuthorizedEntityKeys() : Promise<void> {
         /*
         try {
             //log.traceIn( "updateAuthenticatedEntityKeys()" );
@@ -258,6 +259,6 @@ export class GenericDatabaseService extends AbstractService implements DatabaseS
 
     readonly _databaseFactories = new Map<string,DatabaseFactory>();
 
-    private _currentEntity? : Entity;
+    private _authorizedEntity? : AuthorizedEntity;
 
 }

@@ -4,7 +4,6 @@ import { DocumentsDatabase } from "../spec/documentsDatabase";
 import { ReferenceHandle } from "./referenceHandle";
 import { Template } from "../../documents/spec/template";
 import { AbstractDatabase } from "../base/abstractDatabase";
-import { DatabaseAccess } from "./databaseAccess";
 import { DatabaseDocumentNameKey } from "../spec/databaseDocument";
 import { TemplatePathKey } from "../spec/databaseService";
 import { DocumentsProperty } from "../../properties/spec/documentsProperty";
@@ -12,6 +11,7 @@ import { TemplatedDocument } from "../spec/templatedDocument";
 import { log } from "./genericDatabaseService";
 import { DatabaseTypes } from "../defs/databaseType";
 import { DatabaseManager } from "../spec/databaseManager";
+import { DatabaseFilter } from "../types/databaseFilter";
 
 export class DocumentsDatabaseImpl<DerivedDocument extends DatabaseDocument> 
     extends AbstractDatabase<DerivedDocument> implements DocumentsDatabase<DerivedDocument> { 
@@ -66,7 +66,10 @@ export class DocumentsDatabaseImpl<DerivedDocument extends DatabaseDocument>
         return uri;
     }
 
-    documents(): Promise<Map<string,DerivedDocument>> {
+    documents( databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DerivedDocument>> {
+        if( databaseFilters?.length ) {
+            throw new Error( "Filtering reference documents is not supported" );
+        }
         return this._referencesProperty.documents();
     }
 
@@ -104,11 +107,6 @@ export class DocumentsDatabaseImpl<DerivedDocument extends DatabaseDocument>
 
     protected async release(): Promise<void> {
         await this._referencesProperty.unsubscribe( this );
-    }
-
-    databaseAccess() : DatabaseAccess {
-
-        return this._referencesProperty.databaseAccess(); 
     }
 
     private readonly _referencesProperty : DocumentsProperty<DerivedDocument>

@@ -3,8 +3,7 @@ import { TLSSocket } from "node:tls";
 import { AbstractAction, AbstractState, log } from "@dao/common";
 import { ServerRestAuthenticationAdapter } from "@dao/server";
 import { AbstractServerRestDatabaseAdapter } from "@dao/server";
-import { SipxSessionManager } from "../application/sipxSessionManager";
-import { RestRequestContext } from "@dao/server";
+import { RestRequestContext, SessionManager } from "@dao/server";
 
 const RestServerUrlBase = "http://localhost";
 const AuthenticationPath = "/authentication";
@@ -65,7 +64,7 @@ export class RouteRequestAction extends AbstractAction {
     constructor(
         context: RestRequestContext,
         baseUrl: string,
-        private readonly sessionManager: SipxSessionManager
+        private readonly sessionManager: SessionManager
     ) {
         super( { name: "routeRequest" } );
         this.context = context;
@@ -108,7 +107,7 @@ export class RouteRequestAction extends AbstractAction {
         try {
             const adapter = new AbstractServerRestDatabaseAdapter(
                 clientSessionId => this.sessionManager.serverSessionIdForClient( clientSessionId ),
-                sessionId => this.sessionManager.authenticatedEntity( sessionId )
+                sessionId => this.sessionManager.authentication( sessionId )
             );
             context.request.url = relativeUrl;
             await adapter.handleRequest( context );
@@ -147,8 +146,8 @@ export class RouteRequestAction extends AbstractAction {
             return;
         }
 
-        const entity = sessionId == null ? undefined : await this.sessionManager.authenticatedEntity( sessionId );
-        if( entity == null ) {
+        const authentication = sessionId == null ? undefined : await this.sessionManager.authentication( sessionId );
+        if( authentication == null ) {
             context.response.statusCode = 401;
             context.response.setHeader( "Content-Type", "application/json" );
             context.response.end( JSON.stringify( { error: "A valid authentication session is required" } ) );
@@ -157,7 +156,7 @@ export class RouteRequestAction extends AbstractAction {
 
         context.response.statusCode = 200;
         context.response.setHeader( "Content-Type", "application/json" );
-        context.response.end( JSON.stringify( { ...entity, claims: Object.fromEntries( entity.claims ) } ) );
+        context.response.end( JSON.stringify( { ...authentication, claims: Object.fromEntries( authentication.claims ) } ) );
     }
 
     private clientSessionId( cookieHeader?: string ): string | undefined {

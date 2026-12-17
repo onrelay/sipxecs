@@ -158,10 +158,10 @@ export abstract class AbstractPersistentState implements PersistentState {
 
         let persistentStateKey = PersistentStateKey;
 
-        const authenticatedEntity = authenticationServiceFactory.get( this.sessionId )?.authenticatedEntity();
+        const authentication = authenticationServiceFactory.get( this.sessionId )?.authentication();
 
-        if (authenticatedEntity != null) {
-            persistentStateKey += "." + authenticatedEntity.authId;
+        if (authentication != null) {
+            persistentStateKey += "." + authentication.authId;
         }
 
         if( key != null ) {

@@ -14,9 +14,6 @@ importers:
 
   packages/authentication:
     dependencies:
-      '@dao/authorization':
-        specifier: workspace:*
-        version: link:../authorization
       '@dao/common':
         specifier: workspace:*
         version: link:../common
@@ -26,15 +23,6 @@ importers:
       '@dao/database':
         specifier: workspace:*
         version: link:../database
-
-  packages/authorization:
-    dependencies:
-      '@dao/common':
-        specifier: workspace:*
-        version: link:../common
-      '@dao/configuration':
-        specifier: workspace:*
-        version: link:../configuration
 
   packages/client:
     dependencies:
@@ -64,9 +52,6 @@ importers:
 
   packages/database:
     dependencies:
-      '@dao/authorization':
-        specifier: workspace:*
-        version: link:../authorization
       '@dao/common':
         specifier: workspace:*
         version: link:../common
@@ -95,9 +80,6 @@ importers:
       '@dao/authentication':
         specifier: workspace:*
         version: link:../authentication
-      '@dao/authorization':
-        specifier: workspace:*
-        version: link:../authorization
       '@dao/common':
         specifier: workspace:*
         version: link:../common

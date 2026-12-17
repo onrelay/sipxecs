@@ -8,11 +8,14 @@ import { DatabaseConverter } from "./databaseConverter";
 import { Database } from "./database";
 import { CollectionGroupDatabase } from "./collectionGroupDatabase";
 import { DatabaseFactory } from "./databaseFactory";
-import { DatabaseAccess } from "../impl/databaseAccess";
+import { AuthorizationType } from "@dao/common";
+import { DatabaseEntity } from "./databaseEntity";
 
 export interface DatabaseManager {
 
-    databaseAccessForPath( databasePath: string ): DatabaseAccess | undefined;
+    authorize( authorizationType : AuthorizationType, databaseEntity : DatabaseEntity ) : boolean;
+
+    requireAuthorization( authorizationType : AuthorizationType, databaseEntity : DatabaseEntity ) : void;
 
     database( database : Database<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>>; // path key
     
@@ -22,9 +25,9 @@ export interface DatabaseManager {
 
     isMonitoringDatabase( database : Database<DatabaseDocument> ): boolean; 
 
-    collection( collectionDatabase : CollectionDatabase<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>>;
+    collection( collectionDatabase : CollectionDatabase<DatabaseDocument>, databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DatabaseDocument>>;
 
-    collectionGroup( collectionGroupDatabase : CollectionGroupDatabase<DatabaseDocument> ): Promise<Map<string,DatabaseDocument>>;
+    collectionGroup( collectionGroupDatabase : CollectionGroupDatabase<DatabaseDocument>, databaseFilters?: DatabaseFilter[] ): Promise<Map<string,DatabaseDocument>>;
 
     groupReferenceHandles( collectionGroupDatabase : CollectionGroupDatabase<DatabaseDocument> ): Promise<Map<string,ReferenceHandle<DatabaseDocument>>>;
 
@@ -62,6 +65,7 @@ export interface DatabaseManager {
     readDocument( collectionDatabase : CollectionDatabase<DatabaseDocument>, 
         databaseDocument: DatabaseDocument): Promise<boolean>;
 
+    /** Reads the stored document and authorizes each changed property before writing. */
     updateDocument( collectionDatabase : CollectionDatabase<DatabaseDocument>, 
         databaseDocument: DatabaseDocument,
         force? : boolean ): Promise<boolean>;
@@ -74,6 +78,7 @@ export interface DatabaseManager {
 
     rewriteDocument( databaseDocument : DatabaseDocument, recursive? : boolean ) : Promise<void>;
 
+    /** Property operations also require the corresponding authorization on the target property. */
     addProperty( collectionDatabase : CollectionDatabase<DatabaseDocument>, 
         documentPath : string,      
         property : DatabaseProperty<any> ): Promise<void>;

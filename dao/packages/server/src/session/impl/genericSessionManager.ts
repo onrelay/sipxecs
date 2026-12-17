@@ -1,18 +1,16 @@
-import { AuthenticatedEntity, AuthenticationSessionId } from "@dao/authentication";
+import { Authentication, AuthenticationSessionId } from "@dao/authentication";
 import { AllSessions, UniqueId } from "@dao/common";
-import { DatabaseService, DatabaseServiceFactory } from "@dao/database";
+import { AuthorizedEntity, DatabaseService, DatabaseServiceFactory } from "@dao/database";
 import { SecurityService, SecurityServiceFactory } from "@dao/security";
-import { AuthorizationService, AuthorizationServiceFactory, GenericAuthorizationManager } from "@dao/authorization";
+import { SessionManager } from "../spec/sessionManager";
 
-export class SipxSessionManager {
+export class GenericSessionManager implements SessionManager {
 
     constructor(
         private readonly createDatabaseService: ( securityService: SecurityService ) => DatabaseService,
         private readonly createSecurityService: ( sessionId: AuthenticationSessionId ) => SecurityService,
         private readonly databaseServiceFactory: () => DatabaseServiceFactory,
-        private readonly securityServiceFactory: () => SecurityServiceFactory,
-        private readonly createAuthorizationService: () => AuthorizationService,
-        private readonly authorizationServiceFactory: () => AuthorizationServiceFactory
+        private readonly securityServiceFactory: () => SecurityServiceFactory
     ) {}
 
     async addSession( clientSessionId: string, serverSessionId: AuthenticationSessionId = UniqueId.get(), expiresAt?: Date ): Promise<AuthenticationSessionId> {
@@ -38,16 +36,11 @@ export class SipxSessionManager {
     private async startSession( clientSessionId: string, serverSessionId: AuthenticationSessionId, expiresAt?: Date ): Promise<AuthenticationSessionId> {
         const securityService = this.createSecurityService( serverSessionId );
         const databaseService = this.createDatabaseService( securityService );
-        const authorizationService = this.createAuthorizationService();
         const databaseServiceFactory = this.databaseServiceFactory();
         const securityServiceFactory = this.securityServiceFactory();
-        const authorizationServiceFactory = this.authorizationServiceFactory();
         let databaseServiceAdded = false;
         let securityServiceAdded = false;
-        let authorizationServiceAdded = false;
         try {
-            await authorizationServiceFactory.add( serverSessionId, authorizationService );
-            authorizationServiceAdded = true;
             await securityServiceFactory.add( serverSessionId, securityService );
             securityServiceAdded = true;
             await databaseServiceFactory.add( serverSessionId, databaseService );
@@ -56,8 +49,7 @@ export class SipxSessionManager {
                 clientSessionId,
                 databaseService,
                 securityService,
-                authorizationService,
-                authenticatedEntity: undefined,
+                authentication: undefined,
                 expiresAt
             } );
             this.clientSessionIds.set( clientSessionId, serverSessionId );
@@ -78,14 +70,6 @@ export class SipxSessionManager {
                     cleanupErrors.push( cleanupError );
                 }
             }
-            if( authorizationServiceAdded ) {
-                try {
-                    await authorizationService.stop();
-                } catch( cleanupError ) {
-                    cleanupErrors.push( cleanupError );
-                }
-                authorizationServiceFactory.remove( serverSessionId );
-            }
             if( databaseServiceAdded ) {
                 databaseServiceFactory.remove( serverSessionId );
             }
@@ -101,20 +85,38 @@ export class SipxSessionManager {
         }
     }
 
-    async authenticate( serverSessionId: AuthenticationSessionId, authenticatedEntity: AuthenticatedEntity ): Promise<void> {
+    async authenticate( serverSessionId: AuthenticationSessionId, authentication: Authentication, authorizedEntity: AuthorizedEntity ): Promise<void> {
         const session = this.sessions.get( serverSessionId );
         if( session == null || this.isExpired( session.expiresAt ) ) {
             throw new Error( "Authentication session is not active" );
         }
+        if( session.authentication != null || session.authenticationFinished != null ) {
+            throw new Error( "Authentication session is already authenticated" );
+        }
 
-        const entity = SipxSessionManager.cloneAuthenticatedEntity( authenticatedEntity );
-        session.authorizationService.updateAuthorizationManagers(
-            entity.authorizations.map( authorization => new GenericAuthorizationManager( authorization ) )
-        );
-        session.authenticatedEntity = entity;
+        const sessionAuthentication = GenericSessionManager.cloneAuthentication( authentication );
+        if( authorizedEntity == null || authorizedEntity.id.value() !== sessionAuthentication.authId ) {
+            throw new Error( "Authorized entity does not match the authenticated session" );
+        }
+        let finishAuthentication!: () => void;
+        session.authenticationFinished = new Promise<void>( resolve => { finishAuthentication = resolve; } );
+        try {
+            await session.databaseService.setAuthorizedEntity( authorizedEntity );
+            if( this.sessions.get( serverSessionId ) !== session ) {
+                throw new Error( "Authentication session is not active" );
+            }
+            if( this.isExpired( session.expiresAt ) ) {
+                await session.databaseService.setAuthorizedEntity( undefined );
+                throw new Error( "Authentication session is not active" );
+            }
+            session.authentication = sessionAuthentication;
+        } finally {
+            session.authenticationFinished = undefined;
+            finishAuthentication();
+        }
     }
 
-    async authenticatedEntity( serverSessionId: AuthenticationSessionId ): Promise<AuthenticatedEntity | undefined> {
+    async authentication( serverSessionId: AuthenticationSessionId ): Promise<Authentication | undefined> {
         const session = this.sessions.get( serverSessionId );
         if( session == null ) {
             return undefined;
@@ -125,7 +127,7 @@ export class SipxSessionManager {
             return undefined;
         }
 
-        return session.authenticatedEntity;
+        return session.authentication;
     }
 
     serverSessionIdForClient( clientSessionId: string ): AuthenticationSessionId | undefined {
@@ -148,15 +150,15 @@ export class SipxSessionManager {
 
         this.sessions.delete( serverSessionId );
         this.clientSessionIds.delete( session.clientSessionId );
-        this.authorizationServiceFactory().remove( serverSessionId );
         const cleanupErrors: unknown[] = [];
+        await session.authenticationFinished;
         try {
-            await session.databaseService.stop();
+            await session.databaseService.setAuthorizedEntity( undefined );
         } catch( error ) {
             cleanupErrors.push( error );
         }
         try {
-            await session.authorizationService.stop();
+            await session.databaseService.stop();
         } catch( error ) {
             cleanupErrors.push( error );
         }
@@ -191,11 +193,10 @@ export class SipxSessionManager {
         return expiresAt != null && now.getTime() >= expiresAt.getTime();
     }
 
-    private static cloneAuthenticatedEntity( authenticatedEntity: AuthenticatedEntity ): AuthenticatedEntity {
+    private static cloneAuthentication( authentication: Authentication ): Authentication {
         return {
-            ...authenticatedEntity,
-            authorizations: [...authenticatedEntity.authorizations],
-            claims: new Map( authenticatedEntity.claims )
+            ...authentication,
+            claims: new Map( authentication.claims )
         };
     }
 
@@ -203,8 +204,8 @@ export class SipxSessionManager {
         clientSessionId: string;
         databaseService: DatabaseService;
         securityService: SecurityService;
-        authorizationService: AuthorizationService;
-        authenticatedEntity?: AuthenticatedEntity;
+        authentication?: Authentication;
+        authenticationFinished?: Promise<void>;
         expiresAt?: Date;
     }>();
     private readonly clientSessionIds = new Map<string, AuthenticationSessionId>();

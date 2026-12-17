@@ -1,5 +1,5 @@
 
-export const AuthenticatedEntityTypes = {
+export const AuthorizedEntityTypes = {
 
     Administrator     : "administrator",
 
@@ -11,8 +11,7 @@ export const AuthenticatedEntityTypes = {
 
 } as const
 
-export type AuthenticatedEntityType = (typeof AuthenticatedEntityTypes)[keyof typeof AuthenticatedEntityTypes]; 
-
+export type AuthorizedEntityType = (typeof AuthorizedEntityTypes)[keyof typeof AuthorizedEntityTypes];
 
 
 
