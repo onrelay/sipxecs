@@ -46,7 +46,9 @@ public abstract class EditSchedule extends UserBasePage {
 
     public abstract void setFeatureId(String featureId);
 
+    @Persist(value = "session")
     public abstract Schedule getSchedule();
+
     public abstract void setSchedule(Schedule schedule);
 
     @Persist(value = CLIENT)
@@ -58,7 +60,9 @@ public abstract class EditSchedule extends UserBasePage {
 
     public abstract void setWorkingHour(WorkingHours workingHoursItem);
 
+    @Persist(value = "session")
     public abstract List<WorkingHours> getWorkingHours();
+
     public abstract void setWorkingHours(List<WorkingHours> workingHours);
 
     public abstract int getIndex();
@@ -71,11 +75,11 @@ public abstract class EditSchedule extends UserBasePage {
 
     @Override
     public void pageBeginRender(PageEvent event) {
+        super.pageBeginRender(event);
+
         if (getWorkingHours() != null) {
             return;
         }
-
-        super.pageBeginRender(event);
 
         List<WorkingHours> workingHours = null;
         Schedule schedule = null;
@@ -105,6 +109,8 @@ public abstract class EditSchedule extends UserBasePage {
     }
 
     public void newSchedule(String resourceId, String featureId, String returnPage) {
+        setSchedule(null);
+        setWorkingHours(null);
         setResource(resourceId);
         setFeatureId(featureId);
         setScheduleId(null);
@@ -112,6 +118,8 @@ public abstract class EditSchedule extends UserBasePage {
     }
 
     public void editSchedule(Integer scheduleId, String returnPage) {
+        setSchedule(null);
+        setWorkingHours(null);
         setResource(null);
         setFeatureId(null);
         setScheduleId(scheduleId);
@@ -145,6 +153,10 @@ public abstract class EditSchedule extends UserBasePage {
         scheduledAttendant.replaceWorkingHours(getWorkingHours());
         schedule.checkForValidSchedule();
         getForwardingContext().saveSchedule(schedule);
+        setScheduleId(schedule.getId());
+        Schedule savedSchedule = getForwardingContext().getScheduleById(getScheduleId());
+        setSchedule(savedSchedule);
+        setWorkingHours(savedSchedule.getScheduledAttendant().getWorkingHours());
     }
 
     public void deletePeriod(int position) {
