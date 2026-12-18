@@ -211,7 +211,7 @@ public class ForwardingContextImpl extends SipxHibernateDaoSupport<Object> imple
     }
 
     private boolean isNameInUse(Schedule schedule) {
-        List<Schedule> count = null;
+        List<Long> count = null;
         if (schedule instanceof UserSchedule) {
             count = super.findByNamedQueryAndNamedParam("anotherUserScheduleWithTheSameName",
                     new String[] {
@@ -219,7 +219,7 @@ public class ForwardingContextImpl extends SipxHibernateDaoSupport<Object> imple
                     }, new Object[] {
                         schedule.getUser().getId(), schedule.getName()
                     },
-                    Schedule.class);
+                    Long.class);
         } else if (schedule instanceof UserGroupSchedule) {
             count = super.findByNamedQueryAndNamedParam("anotherUserGroupScheduleWithTheSameName",
                     new String[] {
@@ -227,32 +227,32 @@ public class ForwardingContextImpl extends SipxHibernateDaoSupport<Object> imple
                     }, new Object[] {
                         schedule.getUserGroup().getId(), schedule.getName()
                     },
-                    Schedule.class);
+                    Long.class);
         } else if (schedule instanceof GeneralSchedule) {
             count = super.findByNamedQueryAndNamedParam("anotherGeneralScheduleWithTheSameName",
                     PARAM_NAME, 
                     schedule.getName(),
-                    Schedule.class);
+                    Long.class);
         } else if (schedule instanceof FeatureSchedule) {
             count = super.findByNamedQueryAndNamedParam("anotherFeatureScheduleWithTheSameName",
                 PARAM_NAME, 
                 schedule.getName(),
-                Schedule.class);
+                Long.class);
         }
 
-        return DataAccessUtils.intResult(count) > 0;
+        return DataAccessUtils.longResult(count) > 0;
     }
 
     private boolean isNameChanged(Schedule schedule) {
-        List<Object> count = (List<Object>)super.findByNamedQueryAndNamedParam(
+        List<Long> count = super.findByNamedQueryAndNamedParam(
             "countScheduleWithSameName", new String[] {
             PARAM_SCHEDULE_ID, PARAM_NAME
         }, new Object[] {
             schedule.getId(), schedule.getName()
         },
-        Object.class);
+        Long.class);
 
-        return DataAccessUtils.intResult(count) == 0;
+        return DataAccessUtils.longResult(count) == 0;
     }
 
     @Override
