@@ -1,6 +1,7 @@
 
 import { State } from "../spec/state";
 import { StateMachine } from "../spec/stateMachine";
+import type { Signal } from "../types/signal";
 import { AbstractState } from "./abstractState";
 import { AbstractObservable } from "./abstractObservable";
 import { Monitor } from "../types/monitor";
@@ -20,11 +21,37 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
         this.name = params.name;
     }
 
-    async signal( method : string, params : any, error? : Error ) : Promise<State> {
+    async signal( method : Signal, params : any, error? : Error ) : Promise<State> {
+        return this.signalQueue( () => this.dispatchSignal( method, params, error ) );
+    }
 
-        log.traceIn( "signal()", this.name, method );
-
+    private async signalQueue( dispatch: () => Promise<State> ): Promise<State> {
+        const previousSignal = this.signalCompleted;
+        let releaseSignal!: () => void;
+        this.signalCompleted = new Promise<void>( resolve => {
+            releaseSignal = resolve;
+        } );
+        await previousSignal;
         try {
+            return await dispatch();
+        } finally {
+            releaseSignal();
+        }
+    }
+
+    private async dispatchSignal( method: Signal, params: any, error?: Error ): Promise<State> {
+        try {
+
+            log.traceIn( "signal()", this.name, method );
+
+            if( method === "start" || method === "finish" ) {
+                if( method === "finish" ) {
+                    this.setError( error );
+                }
+                await this.changeState( method === "start" ? this.startState : this.finishState, params );
+                log.traceOut( "signal()", this.name, this._currentState!.name );
+                return this._currentState!;
+            }
 
             if( this._currentState == null ) {
                 throw new Error( this.name + " has not been started" )
@@ -32,6 +59,11 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
 
             if( this.isFinished() ) {
                 log.traceOut( "signal()", "ignored after finish",  this.name, method );
+                return this._currentState;
+            }
+
+            if( this._currentState.ignored?.includes( method ) ) {
+                log.traceOut( "signal()", "ignored by state", this.name, this._currentState.name, method );
                 return this._currentState;
             }
 
@@ -50,7 +82,7 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
                 return this._currentState;
             }
 
-            await this.setCurrentState( nextState! );
+            await this.changeState( nextState, params );
 
             log.traceOut( "signal()", this.name, this._currentState .name );
 
@@ -91,34 +123,43 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
     protected async release( _observationFilter?: Observation[], _objectIdsFilter?: string[] ) : Promise<void> {
     }
 
-   async setCurrentState( state : State ) : Promise<void> {
+    private async changeState( state : State, params?: any ) : Promise<void> {
 
-        log.traceIn( "setCurrentState()", "old state:", this.currentState() );
+        log.traceIn( "changeState()", this.name, "old state:", this.currentState()?.name );
 
         try {
 
-            if( this.currentState() === state ) {
-                log.traceOut( "setCurrentState()", "no change");
-                return;
+            let nextState: State | void = state;
+            while( nextState != null ) {
+                if( this.currentState() === nextState ) {
+                    log.traceOut( "changeState()", "no change" );
+                    return;
+                }
+
+                if( this.isFinished() ) {
+                    log.traceOut( "changeState()", "already finished" );
+                    return;
+                }
+
+                if( this.currentState() != null ) {
+                    await this.currentState()!.exit();
+                }
+
+                this._currentState = nextState;
+                try {
+                    nextState = await this._currentState.enter( params );
+                } catch( error ) {
+                    const recoveryState = this.stateEntryFailed( error );
+                    try {
+                        await this.changeState( recoveryState );
+                    } catch( recoveryError ) {
+                        log.warn( "Error recovering from state entry failure", this.name, recoveryError );
+                    }
+                    throw error;
+                }
             }
-
-            if( this.isFinished() ) {
-                log.traceOut( "setCurrentState()", "already finished" );
-                return;
-            }
-
-            if( this.currentState() != null ) {
-
-                await this.currentState()!.exit();
-            }
-
-            this._currentState = state;
-            await state.enter();
-            if( this._currentState === state ) {
-                await this.notify( Observations.Update, state.name, this );
-            }
-
-            log.traceOut( "setCurrentState()", "new state:", this.currentState() );
+            await this.notify( Observations.Update, this._currentState!.name, this );
+            log.traceOut( "changeState()", this.name, "new state:", this.currentState()?.name );
 
         } catch (error) {
 
@@ -128,51 +169,23 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
         }
     }
 
-    async start(): Promise<State> {
-
-        log.traceIn( "start()", this.name );
-
-        try {
-
-            await this.setCurrentState( this.startState );
-
-            log.traceOut( "start()", this.name, this.currentState()?.name );
-
-            return this.currentState()!;
-
-        } catch( error ) {
-
-            log.warn( "Error starting state machine", this.name, error );
-
-            throw new Error( (error as any).message );
-        }
+    protected stateEntryFailed( error: unknown ): State {
+        throw error;
     }
 
-    async finish( error?: Error ): Promise<State> {
+    async start( params?: any ): Promise<State> {
+        return this.signal( "start", params );
+    }
 
-        log.traceIn( "finish()", this.name, error );
-
-        try {
-
-            this.setError( error );
-
-            await this.setCurrentState( this.finishState );
-
-            log.traceOut( "finish()", this.name, this.currentState()?.name );
-
-            return this.currentState()!;
-
-        } catch( error ) {
-            log.warn( "Error finishing state machine", this.name, error );
-            throw error;
-        }
+    async finish( params?: any, error?: Error ): Promise<State> {
+        return this.signal( "finish", params, error );
     }
 
     error() : Error | undefined {
         return this._error
     }
 
-    setError( error? : Error ) {
+    protected setError( error? : Error ) {
         this._error = error;
     }
 
@@ -185,4 +198,7 @@ export abstract class AbstractStateMachine extends AbstractObservable implements
     private _currentState? : State;
 
     private _error?  :  Error;
+
+    // Completion gates never reject. Do not await a same-machine signal from inside its dispatch.
+    private signalCompleted: Promise<void> = Promise.resolve();
 }

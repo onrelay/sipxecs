@@ -1,6 +1,7 @@
 
 import { State } from "../spec/state";
 import { StateMachine } from "../spec/stateMachine";
+import type { Signal } from "../types/signal";
 import { log } from "./abstractApplication";
 
 export abstract class AbstractState implements State {
@@ -16,7 +17,7 @@ export abstract class AbstractState implements State {
         this.stateMachine = params.stateMachine;
     }
 
-    protected async onEnter() : Promise<void> {
+    protected async onEnter( params?: any ) : Promise<State | void> {
         log.traceInOut( "onEnter()", this.name );
     }
 
@@ -24,8 +25,8 @@ export abstract class AbstractState implements State {
         log.traceInOut( "onExit()", this.name );
     }
 
-    async enter() : Promise<void> {
-        await this.onEnter();
+    async enter( params?: any ) : Promise<State | void> {
+        return this.onEnter( params );
     }
 
     async exit() : Promise<void> {
@@ -34,6 +35,8 @@ export abstract class AbstractState implements State {
 
     readonly name : string;
 
+    // Applied by signal dispatch; direct handler calls bypass this list.
+    readonly ignored: readonly Signal[] = [];
+
     readonly stateMachine : StateMachine;
 }
-

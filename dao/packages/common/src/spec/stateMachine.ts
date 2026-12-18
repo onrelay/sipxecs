@@ -1,10 +1,9 @@
 import { State } from "./state";
+import type { Signal } from "../types/signal";
 
 export interface StateMachine  {
 
-    signal( method : string, params : any, error? : Error ) : Promise<State>;
-
-    setCurrentState( state : State ) : Promise<void>;
+    signal( method : Signal, params : any, error? : Error ) : Promise<State>;
 
     currentState() : State | undefined;
 
@@ -12,7 +11,7 @@ export interface StateMachine  {
 
     readonly name : string;
 
-    start(): Promise<State>;
+    start( params?: any ): Promise<State>;
 
-    finish( error?: Error ): Promise<State>;
+    finish( params?: any, error?: Error ): Promise<State>;
 }

@@ -29,6 +29,7 @@ export { Authorization, NamespaceSeparator, ListSeparator, SingleWildcard, Multi
 export { Language, Languages, LanguageName } from "./defs/language"
 
 export { StateMachine } from "./spec/stateMachine";
+export type { Signal } from "./types/signal";
 export { State } from "./spec/state";
 export { AbstractStateMachine } from "./base/abstractStateMachine";
 export { AbstractAction } from "./base/abstractAction";

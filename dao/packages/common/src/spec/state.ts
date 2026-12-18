@@ -1,4 +1,5 @@
 import { StateMachine } from "./stateMachine";
+import type { Signal } from "../types/signal";
 
 export interface State  {
     
@@ -6,7 +7,9 @@ export interface State  {
 
     readonly name : string;
 
-    enter(): Promise<void>;
+    readonly ignored?: readonly Signal[];
+
+    enter( params?: any ): Promise<State | void>;
 
     exit(): Promise<void>;
 }
