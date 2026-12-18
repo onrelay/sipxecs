@@ -14,9 +14,13 @@ import static org.easymock.EasyMock.expectLastCall;
 import static org.easymock.EasyMock.replay;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import junit.framework.JUnit4TestAdapter;
 
@@ -24,16 +28,24 @@ import org.apache.commons.io.IOUtils;
 import org.easymock.EasyMock;
 import org.junit.Before;
 import org.junit.Test;
+import org.sipfoundry.sipxconfig.address.Address;
+import org.sipfoundry.sipxconfig.address.AddressManager;
+import org.sipfoundry.sipxconfig.address.AddressType;
+import org.sipfoundry.sipxconfig.address.AddressType.Protocol;
 import org.sipfoundry.sipxconfig.commserver.Location;
 import org.sipfoundry.sipxconfig.commserver.LocationsManager;
 import org.sipfoundry.sipxconfig.device.DeviceDefaults;
 import org.sipfoundry.sipxconfig.device.Profile;
+import org.sipfoundry.sipxconfig.feature.FeatureManager;
+import org.sipfoundry.sipxconfig.firewall.DefaultFirewallRule;
+import org.sipfoundry.sipxconfig.firewall.FirewallRule.SystemId;
 import org.sipfoundry.sipxconfig.gateway.Gateway.AddressTransport;
 import org.sipfoundry.sipxconfig.gateway.GatewayContext;
 import org.sipfoundry.sipxconfig.gateway.SipTrunk;
 import org.sipfoundry.sipxconfig.phone.PhoneTestDriver;
 import org.sipfoundry.sipxconfig.proxy.ProxyManager;
 import org.sipfoundry.sipxconfig.proxy.ProxySettings;
+import org.sipfoundry.sipxconfig.sbc.SbcDeviceManager;
 import org.sipfoundry.sipxconfig.setting.ModelFilesContext;
 import org.sipfoundry.sipxconfig.test.MemoryProfileLocation;
 import org.sipfoundry.sipxconfig.test.TestHelper;
@@ -45,6 +57,39 @@ public class BridgeSbcTest {
 
     public static junit.framework.Test suite() {
         return new JUnit4TestAdapter(BridgeSbcTest.class);
+    }
+
+    @Test
+    public void testSipFirewallRulesUseConfiguredPorts() {
+        FeatureManager featureManager = createMock(FeatureManager.class);
+        EasyMock.expect(featureManager.getLocationsForEnabledFeature(BridgeSbcContext.FEATURE))
+                .andReturn(Collections.singletonList(m_sbc.getLocation())).anyTimes();
+        AddressManager addressManager = createMock(AddressManager.class);
+        EasyMock.expect(addressManager.getFeatureManager()).andReturn(featureManager).anyTimes();
+        SbcDeviceManager sbcDeviceManager = createMock(SbcDeviceManager.class);
+        EasyMock.expect(sbcDeviceManager.getBridgeSbcs()).andReturn(Collections.singletonList(m_sbc)).anyTimes();
+        replay(featureManager, addressManager, sbcDeviceManager);
+
+        BridgeSbcContext context = new BridgeSbcContext();
+        context.setSbcDeviceManager(sbcDeviceManager);
+        Map<AddressType, DefaultFirewallRule> rules = new HashMap<AddressType, DefaultFirewallRule>();
+        for (DefaultFirewallRule rule : context.getFirewallRules(null)) {
+            rules.put(rule.getAddressType(), rule);
+        }
+
+        AddressType[] types = {BridgeSbcContext.INTERNAL_SIP_ADDRESS, BridgeSbcContext.INTERNAL_SIP_UDP_ADDRESS,
+                BridgeSbcContext.EXTERNAL_SIP_ADDRESS, BridgeSbcContext.EXTERNAL_SIP_UDP_ADDRESS};
+        for (int index = 0; index < types.length; index++) {
+            AddressType type = types[index];
+            assertNotNull(rules.get(type));
+            assertEquals(index % 2 == 0 ? Protocol.tcp : Protocol.udp, type.getProtocol());
+            assertEquals(index < 2 ? SystemId.CLUSTER : SystemId.PUBLIC, rules.get(type).getSystemId());
+            assertEquals(index >= 2, type.isExternalSip());
+            Address address = context.getAvailableAddresses(addressManager, type, null).iterator().next();
+            assertEquals(index < 2 ? 5090 : 5080, address.getPort());
+            assertTrue(type.equals(address.getType()));
+        }
+        EasyMock.verify(featureManager, addressManager, sbcDeviceManager);
     }
 
     @Before
