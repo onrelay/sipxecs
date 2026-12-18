@@ -39,8 +39,7 @@ export abstract class AbstractLogin extends AbstractStateMachine {
         submitCredentials = async ( credentials: AuthenticationCredentials ): Promise<State | null> => {
             log.traceIn( "Login.Start.submitCredentials()" );
             try {
-                await this.login.login( credentials );
-                return null;
+                return await this.login.prepareAuthentication( this.login.authenticationMethod, credentials );
             } catch( error ) {
                 log.warn( "Error submitting login credentials", error );
                 throw error;
@@ -50,44 +49,36 @@ export abstract class AbstractLogin extends AbstractStateMachine {
         }
 
         authenticate = async ( command: { method: AuthenticationMethod; credentials: AuthenticationCredentials } ): Promise<State | null> => {
-            await this.login.setCurrentState( this.login.authenticatingState );
-            await this.login.callService( command.method, command.credentials );
-            return null;
+            return this.login.prepareAuthentication( command.method, command.credentials );
         }
     }
 
     private static AuthenticatingState = class extends AbstractLogin.GenericState {
+        protected override async onEnter(): Promise<State> {
+            const command = this.login.authenticationCommand;
+            this.login.authenticationCommand = undefined;
+            if( command == null ) {
+                throw new Error( "Authentication command is missing" );
+            }
+            return this.login.callService( command.method, command.credentials );
+        }
+
         onNotify = async ( entity?: Authentication ): Promise<State | null> => {
-            if( entity == null ) {
-                await this.login.fail( new Error( "Authentication failed" ) );
-                return null;
-            }
-
-            if( entity.pinRequired ) {
-                return this.login.waitingForPinState;
-            }
-
-            if( entity.magicLinkRequired ) {
-                return this.login.waitingForMagicLinkState;
-            }
-
-            return await this.login.finish();
+            return this.login.authenticationState( entity );
         }
     }
 
     private static WaitingForPinState = class extends AbstractLogin.GenericState {
         submitPin = async ( pin: string ): Promise<State | null> => {
-            await this.login.setCurrentState( this.login.authenticatingState );
-            await this.login.callService( AuthenticationMethods.EmailSecondFactor, { pin } );
-            return null;
+            this.login.authenticationCommand = { method: AuthenticationMethods.EmailSecondFactor, credentials: { pin } };
+            return this.login.authenticatingState;
         }
     }
 
     private static WaitingForMagicLinkState = class extends AbstractLogin.GenericState {
         confirmMagicLink = async ( token: string ): Promise<State | null> => {
-            await this.login.setCurrentState( this.login.authenticatingState );
-            await this.login.callService( AuthenticationMethods.MagicLink, { magicLinkToken: token } );
-            return null;
+            this.login.authenticationCommand = { method: AuthenticationMethods.MagicLink, credentials: { magicLinkToken: token } };
+            return this.login.authenticatingState;
         }
     }
 
@@ -128,6 +119,10 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     }
 
     protected async beginConfigured( expectedMethod: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<void> {
+        await this.begin( expectedMethod, credentials );
+    }
+
+    private async prepareAuthentication( expectedMethod: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<State> {
         const service = authenticationServiceFactory?.get( this._sessionId );
         if( service == null ) {
             throw new Error( "Authentication service is not available" );
@@ -138,39 +133,60 @@ export abstract class AbstractLogin extends AbstractStateMachine {
             throw new Error( "Login flow does not match the configured authentication method" );
         }
 
-        await this.begin( configuredMethod, credentials );
-    }
-
-    protected async callService( method: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<void> {
-        let notified = false;
-        try {
-            const service = authenticationServiceFactory?.get( this._sessionId );
-            if( service == null ) {
-                throw new Error( "Authentication service is not available" );
-            }
-            await service.login( method, credentials, async entity => {
-                notified = true;
-                await this.onNotify( entity );
-            }, this._sessionId );
-        } catch( error ) {
-            if( notified ) {
-                throw error;
-            }
-            await this.fail( error instanceof Error ? error : new Error( "Authentication failed" ) );
+        if( expectedMethod === AuthenticationMethods.MagicLink && credentials.magicLinkToken == null &&
+            (credentials.email == null || credentials.email.length === 0) ) {
+            throw new Error( "An email address is required" );
         }
+        this.authenticationCommand = { method: configuredMethod, credentials };
+        return this.authenticatingState;
     }
 
-    private async fail( error: Error ): Promise<void> {
+    protected async callService( method: AuthenticationMethod, credentials: AuthenticationCredentials ): Promise<State> {
+        let notified = false;
+        let authentication: Authentication | undefined;
+        const service = authenticationServiceFactory?.get( this._sessionId );
+        if( service == null ) {
+            throw new Error( "Authentication service is not available" );
+        }
+        await service.login( method, credentials, async entity => {
+            notified = true;
+            authentication = entity;
+        }, this._sessionId );
+        if( !notified ) {
+            throw new Error( "Authentication service did not report a result" );
+        }
+        return this.authenticationState( authentication );
+    }
+
+    private authenticationState( entity?: Authentication ): State {
+        if( entity == null ) {
+            return this.fail( new Error( "Authentication failed" ) );
+        }
+        if( entity.pinRequired ) {
+            return this.waitingForPinState;
+        }
+        if( entity.magicLinkRequired ) {
+            return this.waitingForMagicLinkState;
+        }
+        return this.finishState;
+    }
+
+    protected override stateEntryFailed( error: unknown ): State {
+        if( this.currentState() !== this.authenticatingState ) {
+            throw error;
+        }
+        return this.fail( error instanceof Error ? error : new Error( "Authentication failed" ) );
+    }
+
+    private fail( error: Error ): State {
         log.traceIn( "Login.fail()" );
         try {
             this._failedAttempts++;
+            this.setError( error );
             if( this._failedAttempts > this._maxRetries ) {
-                await this.finish( error );
+                return this.finishState;
             }
-            else {
-                this.setError( error );
-                await this.setCurrentState( this.failedState );
-            }
+            return this.failedState;
         } catch( failureError ) {
             log.warn( "Error handling login failure", failureError );
             throw failureError;
@@ -198,6 +214,9 @@ export abstract class AbstractLogin extends AbstractStateMachine {
     private readonly _maxRetries: number;
     private readonly _sessionId: string;
     private _failedAttempts = 0;
+    private authenticationCommand?: { method: AuthenticationMethod; credentials: AuthenticationCredentials };
+
+    protected abstract readonly authenticationMethod: AuthenticationMethod;
 
     protected readonly startState: AbstractState;
     protected readonly finishState: AbstractState;

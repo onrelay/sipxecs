@@ -2333,7 +2333,7 @@ test( "nested transitions do not emit a stale Start notification", async () => {
             super( { name: "nested-transition" } );
             this.startState = new class extends common.AbstractState {
                 async onEnter() {
-                    await this.stateMachine.finish();
+                    return this.stateMachine.finishState;
                 }
             }( { name: "Start", stateMachine: this } );
         }

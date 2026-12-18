@@ -13,7 +13,7 @@ export class DeleteDocumentRecordAction extends AbstractDocumentRecordAction<boo
             this.action = action;
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             await super.onEnter();
             const { action } = this;
             log.traceIn( "DeleteDocumentRecordAction.StartState.onEnter()", action.sessionId, action.uri );
@@ -24,12 +24,12 @@ export class DeleteDocumentRecordAction extends AbstractDocumentRecordAction<boo
                 if( document != null && !document.isNew() ) {
                     action.deleted = await document.delete();
                 }
-                await action.finish();
             } catch( error ) {
-                await action.finish( error as Error );
+                action.setError( error as Error );
             } finally {
                 log.traceOut( "DeleteDocumentRecordAction.StartState.onEnter()", action.uri );
             }
+            return action.finishState;
         }
 
         private readonly action: DeleteDocumentRecordAction;

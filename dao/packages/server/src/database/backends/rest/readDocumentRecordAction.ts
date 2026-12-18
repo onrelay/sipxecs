@@ -13,7 +13,7 @@ export class ReadDocumentRecordAction extends AbstractDocumentRecordAction<Datab
             this.action = action;
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             await super.onEnter();
             const { action } = this;
             log.traceIn( "ReadDocumentRecordAction.StartState.onEnter()", action.sessionId, action.uri );
@@ -30,13 +30,12 @@ export class ReadDocumentRecordAction extends AbstractDocumentRecordAction<Datab
                     databaseDocument.id.setValue( documentId );
                 }
                 action.documentRecord = await databaseDocument?.toRecord();
-                await action.finish();
-
             } catch( error ) {
-                await action.finish( error as Error );
+                action.setError( error as Error );
             } finally {
                 log.traceOut( "ReadDocumentRecordAction.StartState.onEnter()", action.uri );
             }
+            return action.finishState;
         }
 
         private readonly action: ReadDocumentRecordAction;

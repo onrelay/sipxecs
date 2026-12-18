@@ -30,14 +30,14 @@ export class SipxAuthenticate extends AbstractAction<{
             this.action = action;
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             await super.onEnter();
             try {
                 await this.action.performAuthentication();
-                await this.action.finish();
             } catch( error ) {
-                await this.action.finish( error as Error );
+                this.action.setError( error as Error );
             }
+            return this.action.finishState;
         }
 
         private readonly action: SipxAuthenticate;

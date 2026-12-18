@@ -2,3 +2,12 @@ node_modules/
 dist/
 build/
 .chrome-debug/
+
+!packages/
+packages/*
+!packages/webapp/
+packages/webapp/*
+!packages/webapp/src/
+packages/webapp/src/*
+!packages/webapp/src/phone/
+!packages/webapp/src/phone/**

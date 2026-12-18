@@ -26,17 +26,20 @@ export class LoadAuthorizedEntity extends AbstractStateMachine {
     }
 
     private static StartState = class extends LoadAuthorizedEntity.BaseState {
-        load = async (): Promise<State> => this.action.loadEntity();
+        load = async (): Promise<State> => this.action.loadingState;
     }
 
     private static FailedState = class extends LoadAuthorizedEntity.BaseState {
-        retry = async (): Promise<State> => this.action.loadEntity();
+        retry = async (): Promise<State> => this.action.loadingState;
     }
 
     private static FinishState = class extends AbstractState {
     }
 
-    private static LoadingState = class extends AbstractState {
+    private static LoadingState = class extends LoadAuthorizedEntity.BaseState {
+        protected override async onEnter(): Promise<State> {
+            return this.action.loadEntity();
+        }
     }
 
     constructor( application: SipxClientApplication, authentication: Authentication ) {
@@ -52,8 +55,6 @@ export class LoadAuthorizedEntity extends AbstractStateMachine {
     private async loadEntity(): Promise<State> {
         log.traceIn( "LoadAuthorizedEntity.loadEntity()", this.authentication.authId );
         try {
-            await this.setCurrentState( this.loadingState );
-
             if( this.authentication.authId.trim().length === EmptyCount ||
                 !SipxUserImpl.isValidSipxUserId( this.authentication.authId ) ||
                 this.authentication.authorizedEntityCollectionName.trim().length === EmptyCount ) {

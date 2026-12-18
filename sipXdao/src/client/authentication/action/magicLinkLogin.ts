@@ -3,6 +3,8 @@ import { AbstractLogin } from "./abstractLogin";
 
 export class MagicLinkLogin extends AbstractLogin {
 
+    protected readonly authenticationMethod = AuthenticationMethods.MagicLink;
+
     constructor( maxRetries: number, sessionId: string ) {
         super( maxRetries, sessionId );
     }

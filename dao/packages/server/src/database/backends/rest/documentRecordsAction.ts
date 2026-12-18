@@ -13,7 +13,7 @@ export class DocumentRecordsAction extends AbstractDocumentRecordAction<Map<stri
             this.action = action;
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             await super.onEnter();
             const { action } = this;
             log.traceIn( "DocumentRecordsAction.StartState.onEnter()", action.sessionId, action.uri );
@@ -30,12 +30,12 @@ export class DocumentRecordsAction extends AbstractDocumentRecordAction<Map<stri
                 for( const [uri, document] of documents ) {
                     action.documentRecords.set( uri, await document.toRecord() );
                 }
-                await action.finish();
             } catch( error ) {
-                await action.finish( error as Error );
+                action.setError( error as Error );
             } finally {
                 log.traceOut( "DocumentRecordsAction.StartState.onEnter()", action.uri );
             }
+            return action.finishState;
         }
 
         private readonly action: DocumentRecordsAction;

@@ -13,7 +13,7 @@ export abstract class AbstractWriteDocumentRecordAction extends AbstractDocument
             super( { name: "Start", stateMachine: action } );
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             await super.onEnter();
             const { action } = this;
             log.traceIn( "AbstractWriteDocumentRecordAction.StartState.onEnter()", action.sessionId, action.uri );
@@ -25,12 +25,12 @@ export abstract class AbstractWriteDocumentRecordAction extends AbstractDocument
                     throw new Error( "Database record path does not match request URI" );
                 }
                 await action.writeDocumentRecord();
-                await action.finish();
             } catch( error ) {
-                await action.finish( error as Error );
+                action.setError( error as Error );
             } finally {
                 log.traceOut( "AbstractWriteDocumentRecordAction.StartState.onEnter()", action.uri );
             }
+            return action.finishState;
         }
     }
 

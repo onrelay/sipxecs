@@ -14,18 +14,17 @@ export abstract class RestFilterAction extends AbstractAction<boolean> {
             this.action = params.action;
         }
 
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             const { action } = this;
             log.traceIn( "RestFilterAction.StartState.onEnter()", action.name );
             try {
                 action._passed = await action.passes( action.context );
-                await action.finish();
             } catch( error ) {
-                await action.finish( error as Error );
-                throw error;
+                action.setError( error as Error );
             } finally {
                 log.traceOut( "RestFilterAction.StartState.onEnter()", action.name );
             }
+            return action.finishState;
         }
 
         private readonly action: RestFilterAction;

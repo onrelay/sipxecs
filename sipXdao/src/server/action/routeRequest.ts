@@ -22,7 +22,7 @@ export class RouteRequestAction extends AbstractAction {
     }
 
     private static StartState = class extends RouteRequestAction.RequestState {
-        protected override async onEnter(): Promise<void> {
+        protected override async onEnter(): Promise<AbstractState> {
             const { routeAction } = this;
             const { context } = routeAction;
             log.traceIn( "RouteRequestAction.StartState.onEnter()", context.request.method, context.request.url );
@@ -35,8 +35,7 @@ export class RouteRequestAction extends AbstractAction {
                     !pathname.startsWith( routeAction.basePath + "/" ) &&
                     pathname !== routeAction.basePath ) {
                     routeAction.respondNotFound( context );
-                    await routeAction.finish();
-                    return;
+                    return routeAction.finishState;
                 }
 
                 const relativePath = routeAction.basePath === ""
@@ -50,14 +49,13 @@ export class RouteRequestAction extends AbstractAction {
                     routeAction.respondNotFound( context );
                 }
 
-                await routeAction.finish();
             } catch( error ) {
-                await routeAction.finish( error as Error );
-                throw error;
+                routeAction.setError( error as Error );
             } finally {
                 context.request.url = originalUrl;
                 log.traceOut( "RouteRequestAction.StartState.onEnter()" );
             }
+            return routeAction.finishState;
         }
     }
 
