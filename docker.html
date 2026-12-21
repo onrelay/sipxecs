@@ -1,0 +1,710 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker &mdash; sipxecs 25.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=099afb9b" />
+
+  
+    <link rel="shortcut icon" href="_static/favicon.ico"/>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=fff5bc82"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Setup" href="setupscript.html" />
+    <link rel="prev" title="Building" href="building.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html">
+            
+              <img src="_static/sipxcom_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="history.html">Project History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="environment.html">Operating Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installing.html">Installing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="upgrading.html">Upgrading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="building.html">Building</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Docker</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#local-testing-on-a-pc-or-mac">Local testing on a PC or Mac</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#how-it-works">How it works</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#quick-path">Quick path</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#placing-a-call-from-a-local-client">Placing a call from a local client</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#make-targets">Make targets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#copying-files-in">Copying files in</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#desktop-tools">Desktop tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#when-to-use-configure">When to use –configure</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-survives-a-restart">What survives a restart</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#snapshots">Snapshots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#network-settings">Network settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#softphones">Softphones</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#container-adjustments">Container adjustments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#server-containers">Server containers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#image">Image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#networking">Networking</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#persistent-data">Persistent data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#host-settings">Host settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#upgrades">Upgrades</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#multi-node">Multi-node</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#host-operating-system">Host operating system</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="setupscript.html">Setup</a></li>
+<li class="toctree-l1"><a class="reference internal" href="webui.html">Web UI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="customization.html">Customization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="security.html">Security</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planning.html">Planning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="monitoring.html">Monitoring</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maintenance.html">Maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">FAQ</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto.html">Other / How To</a></li>
+<li class="toctree-l1"><a class="reference internal" href="apiref.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="restapi.html">REST API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="installing-centos7.html">Installing CentOS 7 (EOL)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="upgrading-centos7.html">Upgrading CentOS 7 (EOL)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="building-centos7.html">Building CentOS 7 (EOL)</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">sipxecs</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Docker</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/docker.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="docker">
+<span id="index-0"></span><span id="id1"></span><h1>Docker<a class="headerlink" href="#docker" title="Link to this heading"></a></h1>
+<p>sipXcom can be built and run in a single privileged Rocky Linux 9 container that
+runs systemd. The container builds the RPMs from your checkout with the normal
+mock flow (see <a class="reference internal" href="building.html#building"><span class="std std-ref">Building</span></a>), installs them and runs the full system,
+so you can test changes on a workstation without a separate VM.</p>
+<p>The files are in the <code class="docutils literal notranslate"><span class="pre">docker/</span></code> folder of the repository: <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code>,
+<code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>, a <code class="docutils literal notranslate"><span class="pre">Makefile</span></code> with shortcuts, <code class="docutils literal notranslate"><span class="pre">README.md</span></code> and the
+<code class="docutils literal notranslate"><span class="pre">sipxecs-resolv</span></code> helper.</p>
+<p>There are two use cases, with different network setups:</p>
+<ul class="simple">
+<li><p><strong>Local testing on a PC or Mac</strong> (Docker Desktop or Docker Engine): bridge
+network with published ports, for SIP clients running on the same machine.
+This is the setup in the repository today.</p></li>
+<li><p><strong>Server containers</strong> (a Linux host in production or staging): host networking
+and persistent volumes. This is a design that has not been implemented or
+validated yet. See <a class="reference internal" href="#server-containers">Server containers</a>.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>sipXcom is validated on Rocky Linux 9 VMs and cloud images (see
+<a class="reference internal" href="environment.html#environment"><span class="std std-ref">Environment</span></a>). The local Docker setup has been used to
+build 27.01, run <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code> and make calls on an Intel Mac with Docker
+Desktop. Other platforms are untested.</p>
+</div>
+<section id="local-testing-on-a-pc-or-mac">
+<h2>Local testing on a PC or Mac<a class="headerlink" href="#local-testing-on-a-pc-or-mac" title="Link to this heading"></a></h2>
+<section id="how-it-works">
+<h3>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>One container named <code class="docutils literal notranslate"><span class="pre">sipxecs</span></code> (image <code class="docutils literal notranslate"><span class="pre">onrelay/sipxecs-rocky9:dev</span></code>),
+host name <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>. That name is also the SIP domain.</p></li>
+<li><p>The repository root is bind-mounted at <code class="docutils literal notranslate"><span class="pre">/src/sipxecs</span></code>, so builds use the
+sources on disk.</p></li>
+<li><p>The build tree <code class="docutils literal notranslate"><span class="pre">/src/sipxecs/build</span></code> (configure output, mock chroot and the
+RPM repo) is on the named volume <code class="docutils literal notranslate"><span class="pre">sipxecs-build</span></code>. A build on a macOS bind
+mount is many times slower.</p></li>
+<li><p>The container runs on the compose network <code class="docutils literal notranslate"><span class="pre">sipxecs_default</span></code>, pinned to
+<code class="docutils literal notranslate"><span class="pre">172.18.0.0/16</span></code>. The gateway is <code class="docutils literal notranslate"><span class="pre">172.18.0.1</span></code> and the container is always
+<code class="docutils literal notranslate"><span class="pre">172.18.0.2</span></code>.</p></li>
+</ul>
+<p>Published ports on the workstation:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Workstation</p></th>
+<th class="head"><p>Container</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>80/tcp, 443/tcp</p></td>
+<td><p>80, 443 (sipXconfig over https until MBX takes these ports)</p></td>
+</tr>
+<tr class="row-odd"><td><p>8443/tcp</p></td>
+<td><p>8443 (sipXconfig once MBX is installed)</p></td>
+</tr>
+<tr class="row-even"><td><p>5060/udp, 5060/tcp</p></td>
+<td><p>5060 (SIP)</p></td>
+</tr>
+<tr class="row-odd"><td><p>5061/tcp</p></td>
+<td><p>5061 (SIP TLS)</p></td>
+</tr>
+<tr class="row-even"><td><p>5080-5081/udp, 5080-5081/tcp</p></td>
+<td><p>5080-5081 (sipXbridge, the SBC/ITSP side)</p></td>
+</tr>
+<tr class="row-odd"><td><p>30000-32000/udp</p></td>
+<td><p>30000-32000 (media relay RTP, the MBX default range)</p></td>
+</tr>
+<tr class="row-even"><td><p>18443-18445/tcp</p></td>
+<td><p>18443-18445 (MBX admin, Twilio SMS webhook, API)</p></td>
+</tr>
+<tr class="row-odd"><td><p>20030-20032/tcp</p></td>
+<td><p>20030-20032 (MBX gateway)</p></td>
+</tr>
+<tr class="row-even"><td><p>22, 5222, 5432, 6666, 7443, 9094, 27017/tcp, on 127.0.0.1 only</p></td>
+<td><p>the same ports (see <a class="reference internal" href="#desktop-tools">Desktop tools</a>)</p></td>
+</tr>
+</tbody>
+</table>
+<p>Publishing about 2000 UDP ports can make the container start more slowly on
+Docker Desktop. sipXbridge’s internal port 5090 faces the proxy inside the
+container and isn’t published.</p>
+<p>The MBX ports match the GCP firewall, except 50000-65535, which is far too many ports
+for Docker Desktop.</p>
+</section>
+<section id="requirements">
+<h3>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Docker Desktop on macOS or Windows, or Docker Engine on Linux, with Compose v2.</p></li>
+<li><p>x86_64 images only. On Apple Silicon the image runs under emulation: enable
+<em>Use Rosetta for x86_64/amd64 emulation</em> in Docker Desktop, and expect slow builds.</p></li>
+<li><p>About 8 GB RAM for Docker and 50 GB of disk.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">make</span></code> and a shell on the workstation.</p></li>
+</ul>
+<p>Platform notes:</p>
+<ul class="simple">
+<li><p><strong>macOS:</strong> tested on Intel with Docker Desktop 4.35.</p></li>
+<li><p><strong>Windows (untested):</strong> use Docker Desktop with the WSL 2 backend. Clone the
+repository inside the WSL file system, not on <code class="docutils literal notranslate"><span class="pre">C:</span></code>, and with LF line
+endings (<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">config</span> <span class="pre">--global</span> <span class="pre">core.autocrlf</span> <span class="pre">false</span></code>). Scripts with CRLF
+endings fail in the container. Run <code class="docutils literal notranslate"><span class="pre">make</span></code> from the WSL shell.</p></li>
+<li><p><strong>Linux desktop (untested):</strong> Docker Engine runs natively, so a bind-mounted
+build tree would be fast. The volume setup also works unchanged. The network
+settings below apply as well: traffic to published ports on <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> still
+reaches the container from the gateway <code class="docutils literal notranslate"><span class="pre">172.18.0.1</span></code>. On Linux you can also
+use host networking instead, as described in <a class="reference internal" href="#server-containers">Server containers</a>. Docker
+Desktop’s host networking runs in its VM and doesn’t avoid the NAT settings.</p></li>
+</ul>
+</section>
+<section id="quick-path">
+<h3>Quick path<a class="headerlink" href="#quick-path" title="Link to this heading"></a></h3>
+<p>From scratch to working calls:</p>
+<ol class="arabic">
+<li><p>Build the image and start the container, in the <code class="docutils literal notranslate"><span class="pre">docker</span></code> folder:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>image<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>up
+</pre></div>
+</div>
+</li>
+<li><p>Open shells. <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">tmux</span></code> opens a shared root tmux session <code class="docutils literal notranslate"><span class="pre">build</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">tmux-logs</span></code> opens a session <code class="docutils literal notranslate"><span class="pre">logs</span></code>. Without make, use
+<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">-it</span> <span class="pre">-u</span> <span class="pre">root</span> <span class="pre">sipxecs</span> <span class="pre">tmux</span> <span class="pre">new</span> <span class="pre">-A</span> <span class="pre">-s</span> <span class="pre">build</span></code>.</p></li>
+<li><p>Build and install. In the <code class="docutils literal notranslate"><span class="pre">build</span></code> session run <code class="docutils literal notranslate"><span class="pre">su</span> <span class="pre">sipx</span></code>, then in
+<code class="docutils literal notranslate"><span class="pre">/src/sipxecs</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>./sipxecs-build<span class="w"> </span>--configure<span class="w"> </span>--build<span class="w"> </span>--rpm
+sudo<span class="w"> </span>./sipxecs-build<span class="w"> </span>--install
+</pre></div>
+</div>
+<p>The RPMs end up in <code class="docutils literal notranslate"><span class="pre">/src/sipxecs/build/repo/Rocky_9/x86_64</span></code> in the container.
+<code class="docutils literal notranslate"><span class="pre">sipxecs-build</span></code> builds version 27.01 by default. It takes the third-party
+dependencies from the 25.01 sipxcom repository (<code class="docutils literal notranslate"><span class="pre">--deps-version</span></code>), because
+no 27.01 dependency repository is published yet. To copy the RPMs out, run
+<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">cp</span> <span class="pre">sipxecs:/src/sipxecs/build/repo</span> <span class="pre">&lt;dest&gt;</span></code>, or use Docker Desktop’s
+Volumes view.</p>
+</li>
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code> as root. Answer <strong>no</strong> to the network settings question;
+Docker manages the container’s network, host name and <code class="docutils literal notranslate"><span class="pre">/etc/hosts</span></code>.</p></li>
+<li><p>Log in at <a class="reference external" href="https://localhost/sipxconfig/app">https://localhost/sipxconfig/app</a> (self-signed certificate;
+<a class="reference external" href="https://localhost:8443/sipxconfig/app">https://localhost:8443/sipxconfig/app</a> once MBX is installed) and
+set the superadmin password on the first visit.</p></li>
+</ol>
+</section>
+<section id="placing-a-call-from-a-local-client">
+<h3>Placing a call from a local client<a class="headerlink" href="#placing-a-call-from-a-local-client" title="Link to this heading"></a></h3>
+<p>The minimal settings for a call from a SIP client on the same machine, after
+install and <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code>. The image handles everything else (DNS, sshd,
+php-fpm, D-Bus, iptables).</p>
+<ol class="arabic simple">
+<li><p><strong>System &gt; Internet Calling &gt; Intranet Subnets:</strong> <code class="docutils literal notranslate"><span class="pre">172.18.0.2/32</span></code>. Remove
+<code class="docutils literal notranslate"><span class="pre">172.16.0.0/12</span></code>. This setting isn’t the SIP domain, which stays
+<code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>.</p></li>
+<li><p><strong>System &gt; NAT traversal &gt; Public address:</strong> <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>.</p></li>
+<li><p><strong>Services:</strong> enable the proxy, registrar, media relay and media services (for
+voicemail on 101) if setup didn’t. Wait for cfengine to apply them.</p></li>
+<li><p><strong>A user</strong> with a known SIP password.</p></li>
+<li><p><strong>Softphone:</strong> domain <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>, outbound proxy
+<code class="docutils literal notranslate"><span class="pre">127.0.0.1:5060</span></code>, the extension with its SIP password, STUN and ICE off.
+Call 101 to test (see <a class="reference internal" href="#softphones">Softphones</a>).</p></li>
+</ol>
+<p>The media relay’s RTP range (System &gt; Servers &gt; <em>server</em> &gt; NAT tab) must lie
+within the UDP range published in <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>, 30000-32000 (the MBX
+default). sipX’s default 30000-31000 fits, so no change is needed.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Recommended, but not needed for a call: disable the NTP service, so it can’t
+change the Docker VM’s clock. If a call connects without audio right after you
+save NAT settings, run <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">sipxproxy</span></code> (see <a class="reference internal" href="#troubleshooting">Troubleshooting</a>).</p>
+</div>
+<p>Follow the logs with <code class="docutils literal notranslate"><span class="pre">tail</span> <span class="pre">-F</span> <span class="pre">/var/log/sipxpbx/*.log</span></code> in the <code class="docutils literal notranslate"><span class="pre">logs</span></code> session.</p>
+</section>
+<section id="make-targets">
+<h3>Make targets<a class="headerlink" href="#make-targets" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Target</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">image</span></code></p></td>
+<td><p>Builds the Rocky 9 image.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">up</span></code></p></td>
+<td><p>Starts the container (systemd as PID 1).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">down</span></code></p></td>
+<td><p>Stops and removes the container. The volumes are kept.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">snapshot</span></code></p></td>
+<td><p>Stops the container, commits it to <code class="docutils literal notranslate"><span class="pre">onrelay/sipxecs-rocky9:installed</span></code>
+and records that image in <code class="docutils literal notranslate"><span class="pre">docker/.env</span></code>. See <a class="reference internal" href="#snapshots">Snapshots</a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">tmux</span></code></p></td>
+<td><p>Attaches to the shared root tmux session <code class="docutils literal notranslate"><span class="pre">build</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">tmux-logs</span></code></p></td>
+<td><p>Attaches to the shared root tmux session <code class="docutils literal notranslate"><span class="pre">logs</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">shell</span></code></p></td>
+<td><p>Opens a shell as <code class="docutils literal notranslate"><span class="pre">sipx</span></code> in <code class="docutils literal notranslate"><span class="pre">/src/sipxecs</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">configure</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sipxecs-build</span> <span class="pre">--configure</span> <span class="pre">--rpm</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">rpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sipxecs-build</span> <span class="pre">--build</span> <span class="pre">--rpm</span></code>. Use <code class="docutils literal notranslate"><span class="pre">SUBPROJECT=sipXconfig</span></code> for a
+single subproject.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">install</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sipxecs-build</span> <span class="pre">--rpm</span> <span class="pre">--install</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">all</span></code></p></td>
+<td><p>Configure, build and install.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">setup</span></code></p></td>
+<td><p>Runs <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code> interactively.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">status</span></code></p></td>
+<td><p>Shows the service status.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">clean</span></code></p></td>
+<td><p>Removes the container, the image and all volumes.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The make targets append their output to <code class="docutils literal notranslate"><span class="pre">docker/logs/sipxecs-build.log</span></code>. Inside
+the build session you can also run <code class="docutils literal notranslate"><span class="pre">sipxecs-build</span></code> directly, as shown above.</p>
+</section>
+<section id="copying-files-in">
+<h3>Copying files in<a class="headerlink" href="#copying-files-in" title="Link to this heading"></a></h3>
+<p>The repository is bind-mounted, so anything in the checkout is already at
+<code class="docutils literal notranslate"><span class="pre">/src/sipxecs</span></code> in the container. For other files use <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">cp</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">cp</span> <span class="pre">~/Downloads/file.rpm</span> <span class="pre">sipxecs:/tmp/</span></code>, or the <strong>Files</strong> tab of the
+container in Docker Desktop. MBX has its own <code class="docutils literal notranslate"><span class="pre">docker-copy</span></code> script in
+<code class="docutils literal notranslate"><span class="pre">mbx/Server/Target/opt/OnRelay</span></code>.</p>
+</section>
+<section id="desktop-tools">
+<h3>Desktop tools<a class="headerlink" href="#desktop-tools" title="Link to this heading"></a></h3>
+<p>For desktops only. These container ports are published on <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>, so only the
+workstation itself can reach them. If one is already in use there, the container won’t
+start; change the middle number in <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Port</p></th>
+<th class="head"><p>Use</p></th>
+<th class="head"><p>sipXconfig firewall rule</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>22</p></td>
+<td><p>ssh, sftp</p></td>
+<td><p>already public</p></td>
+</tr>
+<tr class="row-odd"><td><p>5222</p></td>
+<td><p>XMPP clients</p></td>
+<td><p>already public</p></td>
+</tr>
+<tr class="row-even"><td><p>5432</p></td>
+<td><p>PostgreSQL, for example pgAdmin</p></td>
+<td><p>set <strong>PostgreSQL</strong> to PUBLIC</p></td>
+</tr>
+<tr class="row-odd"><td><p>6666</p></td>
+<td><p>sipX REST API, for example Postman</p></td>
+<td><p>already public</p></td>
+</tr>
+<tr class="row-even"><td><p>7443</p></td>
+<td><p>sipXwebrtc secure websocket</p></td>
+<td><p>needs a rule once sipXwebrtc runs</p></td>
+</tr>
+<tr class="row-odd"><td><p>9094</p></td>
+<td><p>Openfire admin console</p></td>
+<td><p>set <strong>IM Web Server</strong> to PUBLIC</p></td>
+</tr>
+<tr class="row-even"><td><p>27017</p></td>
+<td><p>MongoDB, for example Compass</p></td>
+<td><p>set <strong>Distributed DB</strong> to PUBLIC</p></td>
+</tr>
+</tbody>
+</table>
+<p>Set the rules once in sipXconfig’s Firewall page. MongoDB and PostgreSQL have no
+password, so never publish them, or make their rules PUBLIC, on a server. Use an SSH
+tunnel there.</p>
+<ul class="simple">
+<li><p><strong>Compass:</strong> <code class="docutils literal notranslate"><span class="pre">mongodb://127.0.0.1:27017/?directConnection=true</span></code>. Without
+<code class="docutils literal notranslate"><span class="pre">directConnection</span></code> it tries the replica set name <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>.</p></li>
+<li><p><strong>ssh:</strong> <code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">&lt;user&gt;&#64;127.0.0.1</span></code>, with a user that has a password in the container.
+Set one with <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">-it</span> <span class="pre">sipxecs</span> <span class="pre">passwd</span> <span class="pre">&lt;user&gt;</span></code>. As installed, root has no
+password and sshd accepts only a key for root.</p></li>
+<li><p><strong>Wireshark</strong> needs no port:
+<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">sipxecs</span> <span class="pre">tcpdump</span> <span class="pre">-i</span> <span class="pre">any</span> <span class="pre">-U</span> <span class="pre">-w</span> <span class="pre">-</span> <span class="pre">'not</span> <span class="pre">port</span> <span class="pre">22'</span> <span class="pre">|</span> <span class="pre">wireshark</span> <span class="pre">-k</span> <span class="pre">-i</span> <span class="pre">-</span></code>.</p></li>
+</ul>
+<p>A container created before a port was added to <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code> needs a recreate (take a
+snapshot first, see <a class="reference internal" href="#snapshots">Snapshots</a>).</p>
+</section>
+<section id="when-to-use-configure">
+<h3>When to use –configure<a class="headerlink" href="#when-to-use-configure" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">--configure</span></code> works only at the top level. It installs the build dependencies,
+sets the version in <code class="docutils literal notranslate"><span class="pre">configure.ac</span></code>, runs <code class="docutils literal notranslate"><span class="pre">autoreconf</span></code> and generates
+<code class="docutils literal notranslate"><span class="pre">build/Makefile</span></code>, <code class="docutils literal notranslate"><span class="pre">build/mak/*.mk</span></code> and the mock configs from their <code class="docutils literal notranslate"><span class="pre">.in</span></code>
+templates. A normal <code class="docutils literal notranslate"><span class="pre">--build</span> <span class="pre">--rpm</span></code> already reconfigures every subproject it
+rebuilds.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--configure</span></code>:</p>
+<ul class="simple">
+<li><p>on a new container</p></li>
+<li><p>after changing the top-level <code class="docutils literal notranslate"><span class="pre">configure.ac</span></code> or <code class="docutils literal notranslate"><span class="pre">mak/rpm.m4</span></code></p></li>
+<li><p>after changing a <code class="docutils literal notranslate"><span class="pre">mak/*.mk.in</span></code> or <code class="docutils literal notranslate"><span class="pre">mak/mock/*.cfg.in</span></code> template</p></li>
+<li><p>after changing <code class="docutils literal notranslate"><span class="pre">mak/modules.mk</span></code>, to be safe</p></li>
+<li><p>after changing the build dependencies or the dependency repo</p></li>
+</ul>
+<p>It isn’t needed for changes inside a subproject: its <code class="docutils literal notranslate"><span class="pre">configure.ac</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Makefile.am</span></code>, spec file or sources.</p>
+</section>
+<section id="what-survives-a-restart">
+<h3>What survives a restart<a class="headerlink" href="#what-survives-a-restart" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>A container <strong>restart</strong> (<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">restart</span></code>, or a reboot of the workstation)
+keeps everything.</p></li>
+<li><p>A <strong>recreate</strong> (<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">down</span></code> then <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">up</span></code>, or a changed <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>)
+keeps only the volumes: the RPMs and the dnf and mock caches. The installed
+RPMs, the build dependencies, <code class="docutils literal notranslate"><span class="pre">/etc/sipxpbx</span></code>, <code class="docutils literal notranslate"><span class="pre">/var/sipxdata</span></code> and the
+PostgreSQL and MongoDB data are lost. Redo the install, <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code> and
+the sipXconfig settings, or take a snapshot first.</p></li>
+</ul>
+</section>
+<section id="snapshots">
+<h3>Snapshots<a class="headerlink" href="#snapshots" title="Link to this heading"></a></h3>
+<p>Docker can’t change a container’s published ports or other compose settings in
+place: it recreates the container. To keep the installed system (sipX, MBX, the
+databases and all settings) across a recreate, take a snapshot first:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>snapshot
+make<span class="w"> </span>up
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">snapshot</span></code> stops the container cleanly, commits it to the image
+<code class="docutils literal notranslate"><span class="pre">onrelay/sipxecs-rocky9:installed</span></code>, writes
+<code class="docutils literal notranslate"><span class="pre">SIPXECS_IMAGE=onrelay/sipxecs-rocky9:installed</span></code> to <code class="docutils literal notranslate"><span class="pre">docker/.env</span></code>
+(gitignored) and starts the container again. From then on <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">up</span></code> recreates
+from the snapshot with the current <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>. The volumes aren’t part of
+the image and stay as they are. The image is about 8 GB; a new snapshot replaces
+it. <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">image</span></code> always builds the plain dev image.</p>
+<p>To go back to a fresh install, delete <code class="docutils literal notranslate"><span class="pre">docker/.env</span></code>, then run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">down</span></code>
+and <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">up</span></code>.</p>
+</section>
+<section id="network-settings">
+<h3>Network settings<a class="headerlink" href="#network-settings" title="Link to this heading"></a></h3>
+<p>Docker forwards published ports through its own proxy, so every client reaches
+the container from the gateway <code class="docutils literal notranslate"><span class="pre">172.18.0.1</span></code>, with rewritten source ports.
+sipX has to treat that address as a remote client behind NAT, so that the media
+relay is used and the SDP carries an address the client can reach.</p>
+<ol class="arabic simple">
+<li><p><strong>Intranet Subnets</strong> (System &gt; Internet Calling) is sipX’s local topology,
+written to <code class="docutils literal notranslate"><span class="pre">&lt;localtopology&gt;</span></code> in <code class="docutils literal notranslate"><span class="pre">nattraversalrules.xml</span></code>. Replace the default
+<code class="docutils literal notranslate"><span class="pre">172.16.0.0/12</span></code> with <code class="docutils literal notranslate"><span class="pre">172.18.0.2/32</span></code>. A <code class="docutils literal notranslate"><span class="pre">/12</span></code> or the whole
+<code class="docutils literal notranslate"><span class="pre">172.18.0.0/16</span></code> includes the gateway. The client then counts as local and
+the relay is skipped. The call connects, but the SDP carries <code class="docutils literal notranslate"><span class="pre">172.18.0.2</span></code>
+and there is no audio. If you change the subnet in <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>, change
+this entry to match.</p></li>
+<li><p><strong>Public address</strong> (System &gt; NAT traversal): <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>. Clients on the
+workstation send RTP to <code class="docutils literal notranslate"><span class="pre">127.0.0.1:300xx</span></code>, Docker forwards it, and the
+relay latches on to the rewritten ports. The address stays valid when a laptop
+changes networks. Phones on a LAN can’t reach it; use a real test server for
+those.</p></li>
+<li><p><strong>RTP port range</strong> (System &gt; Servers &gt; <em>server</em> &gt; NAT tab): must lie within
+the UDP range <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code> publishes, <code class="docutils literal notranslate"><span class="pre">30000</span></code> to <code class="docutils literal notranslate"><span class="pre">32000</span></code> (the MBX
+default). sipX’s default 30000-31000 and MBX’s 30000-32000 both fit. If the relay picks a port outside the published range, the audio
+is dropped. FreeSWITCH’s own RTP range can stay as it is: with the relay in
+the path, FreeSWITCH only talks to the relay inside the container.</p></li>
+</ol>
+</section>
+<section id="softphones">
+<h3>Softphones<a class="headerlink" href="#softphones" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Domain:</strong> <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>. Don’t use <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> as the domain: the
+proxy doesn’t recognise it, forwards the request elsewhere, and the phone
+gets <code class="docutils literal notranslate"><span class="pre">408</span> <span class="pre">Request</span> <span class="pre">timeout</span></code>.</p></li>
+<li><p><strong>User and authentication user:</strong> the extension, with the user’s <strong>SIP
+password</strong> (Users &gt; <em>user</em>), not the voicemail PIN.</p></li>
+<li><p><strong>Outbound proxy:</strong> <code class="docutils literal notranslate"><span class="pre">127.0.0.1:5060</span></code>. With an outbound proxy set, the phone
+doesn’t need to resolve <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>.</p></li>
+<li><p>Turn STUN and ICE off.</p></li>
+</ul>
+</section>
+<section id="container-adjustments">
+<h3>Container adjustments<a class="headerlink" href="#container-adjustments" title="Link to this heading"></a></h3>
+<p>The image makes these changes to run sipX under systemd in a container. They are
+in the <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> and need no action.</p>
+<ul class="simple">
+<li><p><strong>SELinux:</strong> <code class="docutils literal notranslate"><span class="pre">/etc/selinux/config</span></code> is pre-set to disabled. Otherwise the
+build dependencies create it as enforcing, and <code class="docutils literal notranslate"><span class="pre">sipxecs-build</span></code> reboots the
+container.</p></li>
+<li><p><strong>Masked units:</strong> udev, kernel module loading, NetworkManager and firewalld
+would act on the Docker VM or take <code class="docutils literal notranslate"><span class="pre">eth0</span></code> away from Docker.</p></li>
+<li><p><strong>D-Bus</strong> stays enabled. <code class="docutils literal notranslate"><span class="pre">postgresql-setup</span> <span class="pre">--initdb</span></code> asks systemd for
+PGDATA as the postgres user, and that needs D-Bus.</p></li>
+<li><p><strong>systemd-user-sessions</strong> is enabled so <code class="docutils literal notranslate"><span class="pre">/run/nologin</span></code> is removed at boot.
+Otherwise sshd refuses the <code class="docutils literal notranslate"><span class="pre">sipx</span></code> login that sipXconfig’s MongoDB health
+check uses.</p></li>
+<li><p><strong>sshd and rsyslog</strong> are installed and enabled. sipXconfig connects to its
+own host over ssh, and cfengine configures rsyslog.</p></li>
+<li><p><strong>php-fpm</strong> uses owner/group permissions on its socket instead of ACLs.
+Docker Desktop’s kernel doesn’t support ACLs on tmpfs.</p></li>
+<li><p><strong>Kernel modules:</strong> <code class="docutils literal notranslate"><span class="pre">/etc/modprobe.d/sipxecs-container.conf</span></code> turns loading
+the ip/nf_conntrack ftp/tftp helpers into a no-op, so <code class="docutils literal notranslate"><span class="pre">iptables.service</span></code>
+doesn’t fail.</p></li>
+<li><p><strong>DNS:</strong> <code class="docutils literal notranslate"><span class="pre">sipxecs-resolv.service</span></code> puts sipX’s named (<code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>) first
+in <code class="docutils literal notranslate"><span class="pre">/etc/resolv.conf</span></code>, with Docker’s resolver (<code class="docutils literal notranslate"><span class="pre">127.0.0.11</span></code>) as fallback.
+Without it, sipXproxy can’t find the registrar’s SRV record
+<code class="docutils literal notranslate"><span class="pre">_sip._tcp.rr.&lt;fqdn&gt;</span></code>. Docker’s resolver stays as fallback because named
+can’t validate DNSSEC on Docker’s forwarded answers and returns SERVFAIL.</p></li>
+</ul>
+</section>
+<section id="troubleshooting">
+<h3>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Symptom</p></th>
+<th class="head"><p>Cause and fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>REGISTER ends in <code class="docutils literal notranslate"><span class="pre">408</span></code>, with <code class="docutils literal notranslate"><span class="pre">ALARM_DNS_LOOKUP_FAILED</span></code> for <code class="docutils literal notranslate"><span class="pre">rr.&lt;fqdn&gt;</span></code> in sipXproxy.log</p></td>
+<td><p>resolv.conf doesn’t list named first. Check that <code class="docutils literal notranslate"><span class="pre">sipxecs-resolv.service</span></code> ran.</p></td>
+</tr>
+<tr class="row-odd"><td><p>REGISTER ends in <code class="docutils literal notranslate"><span class="pre">408</span></code>, and the request URI is <code class="docutils literal notranslate"><span class="pre">sip:127.0.0.1</span></code></p></td>
+<td><p>The phone’s domain is wrong. Use <code class="docutils literal notranslate"><span class="pre">sipxecs.sipx.local</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Call connects with no audio, and the SDP shows <code class="docutils literal notranslate"><span class="pre">172.18.0.2</span></code></p></td>
+<td><p>The relay was skipped: fix Intranet Subnets. Or the proxy started before the relay: <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">sipxproxy</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Call connects with no audio, and the SDP shows the public address with a port above 32000</p></td>
+<td><p>The relay picked an unpublished port. Keep the RTP range on the server’s NAT tab within the UDP range in <code class="docutils literal notranslate"><span class="pre">compose.yaml</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>sipxconfig doesn’t start (<code class="docutils literal notranslate"><span class="pre">dependency</span></code> failed)</p></td>
+<td><p>PostgreSQL isn’t initialised. If <code class="docutils literal notranslate"><span class="pre">/var/lib/pgsql/data</span></code> has files but no <code class="docutils literal notranslate"><span class="pre">PG_VERSION</span></code>, move them aside and rerun <code class="docutils literal notranslate"><span class="pre">sipxecs-setup</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Connection</span> <span class="pre">refused</span></code> on port 22 in sipxconfig.log</p></td>
+<td><p>sshd isn’t running, or <code class="docutils literal notranslate"><span class="pre">/run/nologin</span></code> exists.</p></td>
+</tr>
+</tbody>
+</table>
+<p>After a NAT configuration change, cfengine restarts sipxrelay and sipxproxy
+together. If the proxy logs <code class="docutils literal notranslate"><span class="pre">MediaRelay::initialize()</span> <span class="pre">sign</span> <span class="pre">in</span> <span class="pre">failed:</span>
+<span class="pre">Initialization</span> <span class="pre">in</span> <span class="pre">progress</span></code>, restart sipxproxy once the relay is up.</p>
+</section>
+</section>
+<section id="server-containers">
+<h2>Server containers<a class="headerlink" href="#server-containers" title="Link to this heading"></a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>This section is a design for running sipXcom in containers on Linux servers.
+It is not implemented in the repository and has not been validated. Use the
+usual RPM installation for production until it is.</p>
+</div>
+<p>Goals: one image per release, upgrades by replacing the image, quick rollback,
+and running on any Linux host or private cloud.</p>
+<section id="image">
+<h3>Image<a class="headerlink" href="#image" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>A separate runtime image: Rocky Linux 9 with the release RPMs installed from
+the release repository. It has no build tools, mock or source mount, and the
+image tag is the release version.</p></li>
+<li><p>Keep the container adjustments from the local image: systemd as PID 1,
+privileged, <code class="docutils literal notranslate"><span class="pre">cgroup:</span> <span class="pre">host</span></code>, tmpfs <code class="docutils literal notranslate"><span class="pre">/run</span></code>, D-Bus, systemd-user-sessions,
+sshd, rsyslog, the masked udev and NetworkManager units, and
+<code class="docutils literal notranslate"><span class="pre">sipxecs-resolv</span></code>.</p></li>
+</ul>
+</section>
+<section id="networking">
+<h3>Networking<a class="headerlink" href="#networking" title="Link to this heading"></a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">network_mode:</span> <span class="pre">host</span></code>. The container uses the host’s interfaces and IP
+addresses, so there are no published ports, no gateway address and no port
+rewriting. NAT traversal, Intranet Subnets, the public address and the RTP
+ranges are configured as on a normal installation. None of the Docker settings
+from the local section apply.</p>
+<p>The container takes the host’s name. It must be the server’s FQDN, because the
+location, certificates, MongoDB replica set and ssh keys depend on it.</p>
+</section>
+<section id="persistent-data">
+<h3>Persistent data<a class="headerlink" href="#persistent-data" title="Link to this heading"></a></h3>
+<p>Everything sipX writes must be on host directories, so a new image can be
+started against the same data:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">/var/lib/pgsql</span></code> and <code class="docutils literal notranslate"><span class="pre">/var/lib/mongo</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/var/sipxdata</span></code> (voicemail, music on hold, prompts, cfdata, backups)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/etc/sipxpbx</span></code>, including <code class="docutils literal notranslate"><span class="pre">.cfagent</span></code> and <code class="docutils literal notranslate"><span class="pre">.ssh</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/var/log/sipxpbx</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/var/named</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/etc/httpd/conf.d/ssl</span></code></p></li>
+<li><p>the Openfire configuration, and the FreeSWITCH database and recordings</p></li>
+</ul>
+</section>
+<section id="host-settings">
+<h3>Host settings<a class="headerlink" href="#host-settings" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Firewall:</strong> with host networking and a privileged container, sipX’s
+iptables rules apply to the host. Either let sipX manage the firewall and
+disable firewalld on the host, or set the firewall to unmanaged in sipXconfig
+and manage it on the host.</p></li>
+<li><p><strong>Time:</strong> run either sipX’s ntpd or the host’s chronyd, not both.</p></li>
+<li><p><strong>Kernel modules:</strong> load the <code class="docutils literal notranslate"><span class="pre">nf_conntrack_ftp</span></code> and <code class="docutils literal notranslate"><span class="pre">nf_conntrack_tftp</span></code>
+helpers on the host (<code class="docutils literal notranslate"><span class="pre">/etc/modules-load.d</span></code>).</p></li>
+<li><p><strong>DNS:</strong> sipX’s named binds port 53 on the host, so stop any other resolver
+using that port (systemd-resolved, dnsmasq).</p></li>
+<li><p><strong>SELinux:</strong> label the host directories for the container (<code class="docutils literal notranslate"><span class="pre">:Z</span></code>) or disable
+labelling for the container.</p></li>
+<li><p><strong>UID/GID:</strong> the RPMs create the <code class="docutils literal notranslate"><span class="pre">sipx</span></code>, <code class="docutils literal notranslate"><span class="pre">postgres</span></code> and <code class="docutils literal notranslate"><span class="pre">mongod</span></code> users in
+the image. Keep their numeric IDs the same in every image version, or files in
+the host directories end up with the wrong owner after an upgrade.</p></li>
+</ul>
+</section>
+<section id="upgrades">
+<h3>Upgrades<a class="headerlink" href="#upgrades" title="Link to this heading"></a></h3>
+<p>Between releases with the same PostgreSQL and MongoDB major versions, stop the
+container, snapshot the data directories, and start the new image against them.
+sipXconfig applies its schema updates when it starts. To roll back, start the
+old image against the snapshot.</p>
+<p>When the database major versions change, or when moving from an RPM
+installation, use sipX backup and restore (configuration, voicemail and CDR)
+instead of reusing data directories:</p>
+<ol class="arabic simple">
+<li><p>Take a backup on the old system.</p></li>
+<li><p>Stop and disable the host’s sipX services. Under host networking they would
+collide on the same ports.</p></li>
+<li><p>Start the new container and restore the backup.</p></li>
+<li><p>Phones register again by themselves.</p></li>
+</ol>
+<p>To roll back, stop the container and enable the host’s services again.</p>
+</section>
+<section id="multi-node">
+<h3>Multi-node<a class="headerlink" href="#multi-node" title="Link to this heading"></a></h3>
+<p>Each node runs the same image with host networking. The ssh keys, the MongoDB
+replica set and the server locations work as on an RPM installation, as long as
+every node keeps its FQDN.</p>
+</section>
+<section id="host-operating-system">
+<h3>Host operating system<a class="headerlink" href="#host-operating-system" title="Link to this heading"></a></h3>
+<p>The container also separates the sipX release from the host OS. A host can be
+upgraded, for example to Rocky Linux 10, while it still runs the Rocky Linux 9
+sipX image.</p>
+<p>Test the image on a staging server first, as for RPM releases.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="building.html" class="btn btn-neutral float-left" title="Building" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="setupscript.html" class="btn btn-neutral float-right" title="Setup" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
