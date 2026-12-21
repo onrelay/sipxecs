@@ -2,12 +2,8 @@ node_modules/
 dist/
 build/
 .chrome-debug/
+*.tsbuildinfo
+.DS_Store
 
+# The root .gitignore ignores packages
 !packages/
-packages/*
-!packages/webapp/
-packages/webapp/*
-!packages/webapp/src/
-packages/webapp/src/*
-!packages/webapp/src/phone/
-!packages/webapp/src/phone/**
