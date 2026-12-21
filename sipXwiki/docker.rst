@@ -72,13 +72,15 @@ Published ports on the workstation:
      - 18443-18445 (MBX admin, Twilio SMS webhook, API)
    * - 20030-20032/tcp
      - 20030-20032 (MBX gateway)
+   * - 22, 5222, 5432, 6666, 7443, 9094, 27017/tcp, on 127.0.0.1 only
+     - the same ports (see `Desktop tools`_)
 
 Publishing about 2000 UDP ports can make the container start more slowly on
 Docker Desktop. sipXbridge's internal port 5090 faces the proxy inside the
 container and isn't published.
 
-The MBX ports match the GCP firewall. Two of its rules aren't published:
-50000-65535 (far too many ports for Docker Desktop) and 22 (use ``docker exec``).
+The MBX ports match the GCP firewall, except 50000-65535, which is far too many ports
+for Docker Desktop.
 
 Requirements
 ------------
@@ -221,6 +223,56 @@ The repository is bind-mounted, so anything in the checkout is already at
 ``docker cp ~/Downloads/file.rpm sipxecs:/tmp/``, or the **Files** tab of the
 container in Docker Desktop. MBX has its own ``docker-copy`` script in
 ``mbx/Server/Target/opt/OnRelay``.
+
+Desktop tools
+-------------
+
+For desktops only. These container ports are published on ``127.0.0.1``, so only the
+workstation itself can reach them. If one is already in use there, the container won't
+start; change the middle number in ``compose.yaml``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Port
+     - Use
+     - sipXconfig firewall rule
+   * - 22
+     - ssh, sftp
+     - already public
+   * - 5222
+     - XMPP clients
+     - already public
+   * - 5432
+     - PostgreSQL, for example pgAdmin
+     - set **PostgreSQL** to PUBLIC
+   * - 6666
+     - sipX REST API, for example Postman
+     - already public
+   * - 7443
+     - sipXwebrtc secure websocket
+     - needs a rule once sipXwebrtc runs
+   * - 9094
+     - Openfire admin console
+     - set **IM Web Server** to PUBLIC
+   * - 27017
+     - MongoDB, for example Compass
+     - set **Distributed DB** to PUBLIC
+
+Set the rules once in sipXconfig's Firewall page. MongoDB and PostgreSQL have no
+password, so never publish them, or make their rules PUBLIC, on a server. Use an SSH
+tunnel there.
+
+- **Compass:** ``mongodb://127.0.0.1:27017/?directConnection=true``. Without
+  ``directConnection`` it tries the replica set name ``sipxecs.sipx.local``.
+- **ssh:** ``ssh <user>@127.0.0.1``, with a user that has a password in the container.
+  Set one with ``docker exec -it sipxecs passwd <user>``. As installed, root has no
+  password and sshd accepts only a key for root.
+- **Wireshark** needs no port:
+  ``docker exec sipxecs tcpdump -i any -U -w - 'not port 22' | wireshark -k -i -``.
+
+A container created before a port was added to ``compose.yaml`` needs a recreate (take a
+snapshot first, see `Snapshots`_).
 
 When to use --configure
 -----------------------

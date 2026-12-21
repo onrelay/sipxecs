@@ -43,6 +43,16 @@ services:
       # MBX (same as the GCP firewall rules)
       - "18443-18445:18443-18445/tcp"   # MBX admin, Twilio SMS webhook, API
       - "20030-20032:20030-20032/tcp"   # MBX gateway
+      # For desktop tools, reachable from this computer only. Never publish these on a
+      # server: MongoDB and PostgreSQL have no password. If one of the ports is already
+      # used on this computer the container won't start: change the middle number.
+      - "127.0.0.1:22:22/tcp"         # ssh, sftp
+      - "127.0.0.1:5222:5222/tcp"     # XMPP
+      - "127.0.0.1:5432:5432/tcp"     # PostgreSQL
+      - "127.0.0.1:6666:6666/tcp"     # sipX REST API
+      - "127.0.0.1:7443:7443/tcp"     # sipXwebrtc secure websocket
+      - "127.0.0.1:9094:9094/tcp"     # Openfire admin console
+      - "127.0.0.1:27017:27017/tcp"   # MongoDB (Compass)
     networks:
       default:
         # Pinned so sipXconfig's NAT settings survive a recreate: Intranet Subnets
