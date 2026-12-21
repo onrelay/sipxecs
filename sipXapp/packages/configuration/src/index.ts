@@ -1,0 +1,1 @@
+export { SipxAppConfigurationManager } from "./sipxAppConfigurationManager";

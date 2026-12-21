@@ -1,0 +1,13 @@
+{
+    "starting": "Starting...",
+    "startupFailed": "Unable to start sipXapp.",
+    "profile": {
+        "title": "Profile",
+        "loading": "Loading...",
+        "username": "Username",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "loadFailed": "Unable to load your profile. Check your access and try again."
+    }
+}

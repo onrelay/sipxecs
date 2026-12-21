@@ -1,0 +1,1 @@
+export { SipxAppServerApplication } from "./application/sipxAppServerApplication";

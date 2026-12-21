@@ -51,8 +51,6 @@ export class SipxServerApplication extends AbstractSipxApplication {
             configuration,
             requestContext => new RouteRequestAction( requestContext, baseUrl, this.sessionManager )
         );
-        this.context.translator.load();
-
     }
 
     async start(): Promise<void> {
@@ -65,6 +63,7 @@ export class SipxServerApplication extends AbstractSipxApplication {
 
             await configurationServiceFactory.add( AllSessions, new ConfigurationServiceImpl( this.context ) );
             configurationServiceAdded = true;
+            this.context.translator.load();
             const securityService = this.createSecurityService();
             await securityServiceFactory.add( AllSessions, securityService );
             securityServiceAdded = true;
@@ -75,7 +74,7 @@ export class SipxServerApplication extends AbstractSipxApplication {
                 new SipxServerAuthenticationService( this.context, this.sessionManager )
             );
 
-            log.traceInOut( "init()");
+            log.traceInOut( "start()");
 
         } catch( error ) {
 

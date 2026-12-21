@@ -1,0 +1,149 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 0;
+  min-height: 100vh;
+}
+
+.shell {
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+#loginFormSectionBox.sipx-login-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(390px, calc(100% - 32px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 32px;
+  overflow: auto;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
+}
+
+.sipx-login-dialog #login-form {
+  padding: 0;
+}
+
+.sipx-login-dialog #login-logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 24px;
+  background-image: url('../../../../sipXconfig/web/src/org/sipfoundry/sipxconfig/site/skin/logo.png');
+}
+
+.sipx-login-dialog #login-title {
+  display: block;
+  margin: 0 0 16px;
+  text-align: center;
+}
+
+.sipx-login-dialog #login-form form {
+  margin: 0;
+}
+
+.sipx-login-dialog label span {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.sipx-login-dialog #login-form input {
+  width: 100%;
+}
+
+.sipx-login-dialog [role="alert"] {
+  margin-top: 16px;
+  color: #a52e2e;
+}
+
+.sipx-login-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.sipx-login-actions button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.sipx-login-actions button[type="button"] {
+  background: #fff;
+  color: #4a7085;
+}
+
+.sipx-login-actions button[type="button"]:hover {
+  background: #f0f5f7;
+}
+
+@media (max-width: 480px) {
+  #loginFormSectionBox.sipx-login-dialog {
+    padding: 24px;
+  }
+}
+
+.user-view {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.user-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.user-search input {
+  min-width: 0;
+  padding: 0.5rem;
+}
+
+.user-details {
+  display: grid;
+  grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.user-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  width: min(720px, 100%);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dbeafe;
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 24px 60px rgba(14, 116, 144, 0.12);
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+h1 {
+  margin-top: 0.6rem;
+  margin-bottom: 0.8rem;
+  font-size: clamp(1.7rem, 2.5vw, 2.4rem);
+}
+
+p {
+  margin: 0;
+  line-height: 1.6;
+}

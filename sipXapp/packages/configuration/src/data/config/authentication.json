@@ -1,0 +1,6 @@
+{
+    "emulator": {
+        "authenticationMethod": "basic",
+        "maxRetries": 3
+    }
+}

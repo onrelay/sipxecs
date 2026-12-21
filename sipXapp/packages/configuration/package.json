@@ -1,0 +1,19 @@
+{
+  "name": "sipxapp-configuration",
+  "version": "27.01.0",
+  "private": true,
+  "type": "module",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@dao/common": "link:../../../dao/packages/common",
+    "@dao/authentication": "link:../../../dao/packages/authentication",
+    "@sipxdao": "link:../../../sipXdao"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

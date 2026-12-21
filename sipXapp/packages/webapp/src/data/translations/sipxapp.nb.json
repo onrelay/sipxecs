@@ -1,0 +1,13 @@
+{
+    "starting": "Starter...",
+    "startupFailed": "Kunne ikke starte sipXapp.",
+    "profile": {
+        "title": "Profil",
+        "loading": "Laster...",
+        "username": "Brukernavn",
+        "firstName": "Fornavn",
+        "lastName": "Etternavn",
+        "email": "E-post",
+        "loadFailed": "Kunne ikke laste profilen din. Kontroller tilgangen din og prøv igjen."
+    }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "sipxapp-service",
+  "version": "27.01.0",
+  "private": true,
+  "type": "module",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start:emulator": "TARGET=emulator tsx --tsconfig tsconfig.runtime.json src/start.ts"
+  },
+  "dependencies": {
+    "@dao/common": "link:../../../dao/packages/common",
+    "@sipxdao": "link:../../../sipXdao",
+    "sipxapp-configuration": "link:../configuration"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.2"
+  }
+}
