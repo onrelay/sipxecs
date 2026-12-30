@@ -26,6 +26,7 @@ import org.apache.commons.logging.LogFactory;
 import org.sipfoundry.sipxconfig.address.Address;
 import org.sipfoundry.sipxconfig.common.UserException;
 import org.sipfoundry.sipxconfig.ivr.Ivr;
+import org.springframework.http.converter.xml.SourceHttpMessageConverter;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.xml.xpath.NodeMapper;
@@ -153,6 +154,7 @@ public class RemoteMailboxManagerImpl extends AbstractMailboxManager implements 
 
     public void setRestTemplate(RestTemplate restTemplate) {
         m_restTemplate = restTemplate;
+        m_restTemplate.getMessageConverters().add(new SourceHttpMessageConverter<Source>());
     }
 
     private void putWithFallback(String relativeUri, Object request, Object... params) {
